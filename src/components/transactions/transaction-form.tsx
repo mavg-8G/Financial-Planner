@@ -1,6 +1,6 @@
 
 "use client";
-import type React from 'react';
+import React from 'react'; // Changed from "import type React from 'react';"
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
@@ -35,7 +35,7 @@ import type { TransactionType, Transaction } from '@/lib/types';
 import { IncomeTransactionSchema, ExpenseTransactionSchema } from '@/lib/schemas';
 import { cn } from '@/lib/utils';
 import { useTransactions } from '@/contexts/transactions-provider';
-import { useCategories } from '@/contexts/category-provider'; // Added
+import { useCategories } from '@/contexts/category-provider';
 
 interface TransactionFormProps {
   type: TransactionType;
@@ -46,7 +46,7 @@ type FormData = z.infer<typeof IncomeTransactionSchema> | z.infer<typeof Expense
 
 export function TransactionForm({ type, onSuccess }: TransactionFormProps) {
   const { addTransaction } = useTransactions();
-  const { incomeCategories, expenseCategories } = useCategories(); // Use categories from context
+  const { incomeCategories, expenseCategories } = useCategories();
   const { toast } = useToast();
 
   const schema = type === 'income' ? IncomeTransactionSchema : ExpenseTransactionSchema;
@@ -57,7 +57,7 @@ export function TransactionForm({ type, onSuccess }: TransactionFormProps) {
     defaultValues: {
       type: type,
       amount: 0,
-      category: categories.length > 0 ? categories[0] : '', // Use dynamic categories
+      category: categories.length > 0 ? categories[0] : '',
       date: format(new Date(), 'yyyy-MM-dd'),
       description: '',
     },
