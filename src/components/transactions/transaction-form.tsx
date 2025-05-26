@@ -1,11 +1,11 @@
 
 "use client";
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
 import { format } from 'date-fns';
-import { CalendarIcon, PlusCircle } from 'lucide-react';
+import { CalendarIcon, PlusCircle, Save } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
@@ -36,52 +36,53 @@ import { IncomeTransactionSchema, ExpenseTransactionSchema } from '@/lib/schemas
 import { cn } from '@/lib/utils';
 import { useTransactions } from '@/contexts/transactions-provider';
 import { useCategories } from '@/contexts/category-provider';
-import { usePaymentMethods } from '@/contexts/payment-method-provider'; // Added
+import { usePaymentMethods } from '@/contexts/payment-method-provider';
 
 interface TransactionFormProps {
-  type: TransactionType;
-  onSuccess?: () => void;
+  type: TransactionType; // Remains important for UI and default category list
+  mode: 'add' | 'edit';
+  transactionToEdit?: Transaction | null;
+  onFormSubmitSuccess?: () => void;
 }
 
 type FormData = z.infer<typeof IncomeTransactionSchema> | z.infer<typeof ExpenseTransactionSchema>;
 
-export function TransactionForm({ type, onSuccess }: TransactionFormProps) {
-  const { addTransaction } = useTransactions();
+export function TransactionForm({ type, mode, transactionToEdit, onFormSubmitSuccess }: TransactionFormProps) {
+  const { addTransaction, editTransaction } = useTransactions();
   const { incomeCategories, expenseCategories } = useCategories();
-  const { paymentMethods } = usePaymentMethods(); // Added
+  const { paymentMethods } = usePaymentMethods();
   const { toast } = useToast();
 
-  const schema = type === 'income' ? IncomeTransactionSchema : ExpenseTransactionSchema;
-  const categories = type === 'income' ? incomeCategories : expenseCategories;
+  const currentTransactionType = mode === 'edit' && transactionToEdit ? transactionToEdit.type : type;
+  const schema = currentTransactionType === 'income' ? IncomeTransactionSchema : ExpenseTransactionSchema;
+  const categories = currentTransactionType === 'income' ? incomeCategories : expenseCategories;
 
   const form = useForm<FormData>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      type: type,
-      amount: 0,
-      category: categories.length > 0 ? categories[0] : '',
-      date: format(new Date(), 'yyyy-MM-dd'),
-      description: '',
-      paymentMethodId: paymentMethods.length > 0 ? paymentMethods[0].id : '', // Added
-    },
+    // Default values are set in useEffect
   });
 
-  React.useEffect(() => {
-    if (categories.length > 0 && !form.getValues('category')) {
-      form.resetField('category', { defaultValue: categories[0] });
-    } else if (categories.length === 0 && form.getValues('category')) {
-       form.resetField('category', { defaultValue: '' });
+  useEffect(() => {
+    if (mode === 'edit' && transactionToEdit) {
+      form.reset({
+        type: transactionToEdit.type,
+        amount: transactionToEdit.amount,
+        category: transactionToEdit.category,
+        date: format(new Date(transactionToEdit.date), 'yyyy-MM-dd'),
+        description: transactionToEdit.description || '',
+        paymentMethodId: transactionToEdit.paymentMethodId,
+      });
+    } else { // mode === 'add' or initial render for add
+      form.reset({
+        type: type, // The general type prop for 'add' mode
+        amount: 0,
+        category: categories.length > 0 ? categories[0] : '',
+        date: format(new Date(), 'yyyy-MM-dd'),
+        description: '',
+        paymentMethodId: paymentMethods.length > 0 ? paymentMethods[0].id : '',
+      });
     }
-  }, [categories, form]);
-
-  React.useEffect(() => { // Added for payment methods
-    if (paymentMethods.length > 0 && !form.getValues('paymentMethodId')) {
-      form.resetField('paymentMethodId', { defaultValue: paymentMethods[0].id });
-    } else if (paymentMethods.length === 0 && form.getValues('paymentMethodId')) {
-       form.resetField('paymentMethodId', { defaultValue: '' });
-    }
-  }, [paymentMethods, form]);
-
+  }, [mode, transactionToEdit, form, type, categories, paymentMethods]); // form.reset is stable
 
   const onSubmit = (data: FormData) => {
     if (!data.category) {
@@ -92,7 +93,7 @@ export function TransactionForm({ type, onSuccess }: TransactionFormProps) {
         });
         return;
     }
-    if (!data.paymentMethodId) { // Added check for payment method
+    if (!data.paymentMethodId) {
         toast({
             title: "Payment Method Required",
             description: "Please select a payment method for the transaction.",
@@ -101,31 +102,49 @@ export function TransactionForm({ type, onSuccess }: TransactionFormProps) {
         return;
     }
     try {
-      const transactionData: Omit<Transaction, 'id'> = {
-        ...data,
+      const transactionDataPayload = {
+        type: data.type, // This comes from the form data, correctly set by schema/initial values
         amount: Number(data.amount),
-        date: data.date,
-        paymentMethodId: data.paymentMethodId, // Ensure it's passed
+        category: data.category,
+        date: data.date, // Already string 'yyyy-MM-dd'
+        description: data.description,
+        paymentMethodId: data.paymentMethodId,
       };
-      addTransaction(transactionData);
-      toast({
-        title: `${type === 'income' ? 'Income' : 'Expense'} Added`,
-        description: `${data.category}: $${data.amount.toFixed(2)}`,
-      });
-      form.reset({
-         type: type,
-         amount: 0,
-         category: categories.length > 0 ? categories[0] : '',
-         date: format(new Date(), 'yyyy-MM-dd'),
-         description: '',
-         paymentMethodId: paymentMethods.length > 0 ? paymentMethods[0].id : '', // Reset payment method
-      });
-      if (onSuccess) onSuccess();
+
+      if (mode === 'edit' && transactionToEdit) {
+        editTransaction(transactionToEdit.id, transactionDataPayload as Omit<Transaction, 'id'>);
+        toast({
+          title: `${transactionDataPayload.type === 'income' ? 'Income' : 'Expense'} Updated`,
+          description: `${data.category}: $${Number(data.amount).toFixed(2)}`,
+        });
+      } else { // mode === 'add'
+        addTransaction(transactionDataPayload as Omit<Transaction, 'id'>);
+        toast({
+          title: `${transactionDataPayload.type === 'income' ? 'Income' : 'Expense'} Added`,
+          description: `${data.category}: $${Number(data.amount).toFixed(2)}`,
+        });
+      }
+      
+      if (onFormSubmitSuccess) {
+        onFormSubmitSuccess(); // Typically closes the dialog
+      }
+      
+      if (mode === 'add') { // Only reset form fully for add mode if dialog isn't closing it
+        form.reset({
+           type: type,
+           amount: 0,
+           category: categories.length > 0 ? categories[0] : '',
+           date: format(new Date(), 'yyyy-MM-dd'),
+           description: '',
+           paymentMethodId: paymentMethods.length > 0 ? paymentMethods[0].id : '',
+        });
+      }
+
     } catch (error) {
-      console.error("Error adding transaction:", error);
+      console.error("Error processing transaction:", error);
       toast({
         title: "Error",
-        description: `Failed to add ${type}.`,
+        description: `Failed to ${mode === 'add' ? 'add' : 'update'} ${currentTransactionType}.`,
         variant: "destructive",
       });
     }
@@ -141,6 +160,10 @@ export function TransactionForm({ type, onSuccess }: TransactionFormProps) {
     disabledMessage = "Please add payment methods in the 'Payment Methods' section.";
   }
 
+  const buttonText = mode === 'add' 
+    ? `Add ${currentTransactionType === 'income' ? 'Income' : 'Expense'}` 
+    : 'Save Changes';
+  const ButtonIcon = mode === 'add' ? PlusCircle : Save;
 
   return (
     <Form {...form}>
@@ -152,7 +175,7 @@ export function TransactionForm({ type, onSuccess }: TransactionFormProps) {
             <FormItem>
               <FormLabel>Amount</FormLabel>
               <FormControl>
-                <Input type="number" placeholder="0.00" {...field} step="0.01" value={field.value === 0 ? '' : field.value} onChange={e => field.onChange(parseFloat(e.target.value) || 0)} />
+                <Input type="number" placeholder="0.00" {...field} step="0.01" value={field.value === 0 && mode === 'add' ? '' : field.value} onChange={e => field.onChange(parseFloat(e.target.value) || 0)} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -168,7 +191,7 @@ export function TransactionForm({ type, onSuccess }: TransactionFormProps) {
               <Select onValueChange={field.onChange} value={field.value} disabled={categories.length === 0}>
                 <FormControl>
                   <SelectTrigger>
-                    <SelectValue placeholder={categories.length > 0 ? `Select ${type} category` : `No ${type} categories`} />
+                    <SelectValue placeholder={categories.length > 0 ? `Select ${currentTransactionType} category` : `No ${currentTransactionType} categories`} />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
@@ -179,13 +202,12 @@ export function TransactionForm({ type, onSuccess }: TransactionFormProps) {
                   ))}
                 </SelectContent>
               </Select>
-              {categories.length === 0 && !paymentMethods.length && <FormMessage />}
               <FormMessage />
             </FormItem>
           )}
         />
 
-        <FormField // Added Payment Method Field
+        <FormField
           control={form.control}
           name="paymentMethodId"
           render={({ field }) => (
@@ -205,12 +227,10 @@ export function TransactionForm({ type, onSuccess }: TransactionFormProps) {
                   ))}
                 </SelectContent>
               </Select>
-              {paymentMethods.length === 0 && !categories.length && <FormMessage />}
               <FormMessage />
             </FormItem>
           )}
         />
-
 
         <FormField
           control={form.control}
@@ -243,6 +263,7 @@ export function TransactionForm({ type, onSuccess }: TransactionFormProps) {
                     selected={field.value ? new Date(field.value) : undefined}
                     onSelect={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : '')}
                     initialFocus
+                    disabled={(date) => date > new Date() || date < new Date("1900-01-01")}
                   />
                 </PopoverContent>
               </Popover>
@@ -272,8 +293,8 @@ export function TransactionForm({ type, onSuccess }: TransactionFormProps) {
         )}
 
         <Button type="submit" className="w-full bg-accent hover:bg-accent/90 text-accent-foreground" disabled={disableForm}>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          Add {type === 'income' ? 'Income' : 'Expense'}
+          <ButtonIcon className="mr-2 h-4 w-4" />
+          {buttonText}
         </Button>
       </form>
     </Form>

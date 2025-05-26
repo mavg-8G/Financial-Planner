@@ -2,12 +2,12 @@
 "use client";
 import type React from 'react';
 import { format } from 'date-fns';
-import { Trash2, Wallet } from 'lucide-react'; // Added Wallet icon
+import { Trash2, Wallet, Pencil } from 'lucide-react'; // Added Pencil icon
 import type { Transaction } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useTransactions } from '@/contexts/transactions-provider';
-import { usePaymentMethods } from '@/contexts/payment-method-provider'; // Added
+import { usePaymentMethods } from '@/contexts/payment-method-provider';
 import { useToast } from '@/hooks/use-toast';
 import {
   AlertDialog,
@@ -23,11 +23,12 @@ import {
 
 interface TransactionListItemProps {
   transaction: Transaction;
+  onEdit: (transaction: Transaction) => void; // Added onEdit prop
 }
 
-export function TransactionListItem({ transaction }: TransactionListItemProps) {
+export function TransactionListItem({ transaction, onEdit }: TransactionListItemProps) {
   const { deleteTransaction } = useTransactions();
-  const { getPaymentMethodName } = usePaymentMethods(); // Added
+  const { getPaymentMethodName } = usePaymentMethods();
   const { toast } = useToast();
 
   const handleDelete = () => {
@@ -36,6 +37,10 @@ export function TransactionListItem({ transaction }: TransactionListItemProps) {
       title: "Transaction Deleted",
       description: `${transaction.category}: $${transaction.amount.toFixed(2)} removed.`,
     });
+  };
+
+  const handleEdit = () => {
+    onEdit(transaction);
   };
 
   const formattedDate = format(new Date(transaction.date), 'MMM dd, yyyy');
@@ -59,27 +64,32 @@ export function TransactionListItem({ transaction }: TransactionListItemProps) {
               )}
             </CardDescription>
           </div>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive">
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  This action cannot be undone. This will permanently delete this transaction.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90">
-                  Delete
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+          <div className="flex items-center gap-1">
+            <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-primary" onClick={handleEdit} aria-label="Edit transaction">
+              <Pencil className="h-4 w-4" />
+            </Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive" aria-label="Delete transaction">
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This action cannot be undone. This will permanently delete this transaction.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90">
+                    Delete
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
         </div>
       </CardHeader>
       <CardContent>
