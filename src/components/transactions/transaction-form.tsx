@@ -74,7 +74,7 @@ export function TransactionForm({ type, mode, transactionToEdit, onFormSubmitSuc
       });
     } else { // mode === 'add' or initial render for add
       form.reset({
-        type: type, // The general type prop for 'add' mode
+        type: type,
         amount: 0,
         category: categories.length > 0 ? categories[0] : '',
         date: format(new Date(), 'yyyy-MM-dd'),
@@ -188,7 +188,12 @@ export function TransactionForm({ type, mode, transactionToEdit, onFormSubmitSuc
           render={({ field }) => (
             <FormItem>
               <FormLabel>Category</FormLabel>
-              <Select onValueChange={field.onChange} value={field.value} disabled={categories.length === 0}>
+              <Select
+                key={`category-${mode}-${transactionToEdit?.id || 'add'}`}
+                onValueChange={field.onChange}
+                value={field.value}
+                disabled={categories.length === 0}
+              >
                 <FormControl>
                   <SelectTrigger>
                     <SelectValue placeholder={categories.length > 0 ? `Select ${currentTransactionType} category` : `No ${currentTransactionType} categories`} />
@@ -213,7 +218,12 @@ export function TransactionForm({ type, mode, transactionToEdit, onFormSubmitSuc
           render={({ field }) => (
             <FormItem>
               <FormLabel>Payment Method</FormLabel>
-              <Select onValueChange={field.onChange} value={field.value} disabled={paymentMethods.length === 0}>
+              <Select
+                key={`paymentMethod-${mode}-${transactionToEdit?.id || 'add'}`}
+                onValueChange={field.onChange}
+                value={field.value}
+                disabled={paymentMethods.length === 0}
+              >
                 <FormControl>
                   <SelectTrigger>
                     <SelectValue placeholder={paymentMethods.length > 0 ? "Select payment method" : "No payment methods"} />
