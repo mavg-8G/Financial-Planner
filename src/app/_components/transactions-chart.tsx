@@ -1,5 +1,6 @@
+
 "use client";
-import type React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { ChartTooltipContent, type ChartConfig } from '@/components/ui/chart';
 import type { Transaction } from '@/lib/types';
@@ -127,9 +128,9 @@ function aggregateData(transactions: Transaction[], dateFilterOption: DateFilter
 
 
 export function TransactionsChart({ transactions, dateFilterOption }: TransactionsChartProps) {
-  const [clientNow, setClientNow] = React.useState<Date | null>(null);
+  const [clientNow, setClientNow] = useState<Date | null>(null);
 
-  React.useEffect(() => {
+  useEffect(() => {
     setClientNow(new Date());
   }, []);
 
