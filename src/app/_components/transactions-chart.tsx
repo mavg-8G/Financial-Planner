@@ -1,8 +1,8 @@
 
 "use client";
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import { ChartTooltipContent, type ChartConfig } from '@/components/ui/chart';
+import { ChartTooltipContent, type ChartConfig, ChartContainer } from '@/components/ui/chart';
 import type { Transaction } from '@/lib/types';
 import { format, parseISO, startOfMonth, endOfMonth, eachDayOfInterval, eachWeekOfInterval, startOfWeek, endOfWeek, eachMonthOfInterval, startOfYear, endOfYear } from 'date-fns';
 import type { DateFilterOption } from '@/lib/constants';
@@ -18,7 +18,7 @@ interface ChartDataPoint {
   expenses: number;
 }
 
-const chartConfig = {
+const initialChartConfig = {
   income: {
     label: 'Income',
     color: 'hsl(var(--chart-1))',
@@ -129,9 +129,28 @@ function aggregateData(transactions: Transaction[], dateFilterOption: DateFilter
 
 export function TransactionsChart({ transactions, dateFilterOption }: TransactionsChartProps) {
   const [clientNow, setClientNow] = useState<Date | null>(null);
+  const [chartConfig, setChartConfig] = useState<ChartConfig>(initialChartConfig);
+
 
   useEffect(() => {
     setClientNow(new Date());
+    // Update chart colors based on theme.
+    // This is a simplified example. You might need a more robust way to get theme variables.
+    const rootStyle = getComputedStyle(document.documentElement);
+    const incomeColor = rootStyle.getPropertyValue('--chart-1').trim();
+    const expensesColor = rootStyle.getPropertyValue('--chart-2').trim();
+    
+    setChartConfig({
+        income: {
+            label: "Income",
+            color: incomeColor || initialChartConfig.income.color,
+        },
+        expenses: {
+            label: "Expenses",
+            color: expensesColor || initialChartConfig.expenses.color,
+        },
+    });
+
   }, []);
 
   if (!clientNow) {
@@ -145,19 +164,22 @@ export function TransactionsChart({ transactions, dateFilterOption }: Transactio
   }
 
   return (
-    <ResponsiveContainer width="100%" height={300}>
-      <BarChart data={data}>
-        <CartesianGrid vertical={false} strokeDasharray="3 3" />
-        <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={8} />
-        <YAxis tickLine={false} axisLine={false} tickMargin={8} />
-        <Tooltip
-            cursorClassName="fill-muted"
-            content={<ChartTooltipContent indicator="dot" />}
-        />
-        <Legend />
-        <Bar dataKey="income" fill={chartConfig.income.color} radius={[4, 4, 0, 0]} />
-        <Bar dataKey="expenses" fill={chartConfig.expenses.color} radius={[4, 4, 0, 0]} />
-      </BarChart>
-    </ResponsiveContainer>
+    <ChartContainer config={chartConfig} className="min-h-[300px] w-full">
+      <ResponsiveContainer width="100%" height={300}>
+        <BarChart data={data} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
+          <CartesianGrid vertical={false} strokeDasharray="3 3" />
+          <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={8} />
+          <YAxis tickLine={false} axisLine={false} tickMargin={8} />
+          <Tooltip
+              cursorClassName="fill-muted"
+              content={<ChartTooltipContent indicator="dot" />}
+          />
+          <Legend />
+          <Bar dataKey="income" fill={chartConfig.income.color} radius={[4, 4, 0, 0]} />
+          <Bar dataKey="expenses" fill={chartConfig.expenses.color} radius={[4, 4, 0, 0]} />
+        </BarChart>
+      </ResponsiveContainer>
+    </ChartContainer>
   );
 }
+
