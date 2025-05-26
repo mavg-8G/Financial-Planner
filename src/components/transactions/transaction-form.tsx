@@ -1,6 +1,6 @@
 
 "use client";
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
@@ -52,6 +52,11 @@ export function TransactionForm({ type, mode, transactionToEdit, onFormSubmitSuc
   const { incomeCategories, expenseCategories } = useCategories();
   const { paymentMethods } = usePaymentMethods();
   const { toast } = useToast();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const currentTransactionType = mode === 'edit' && transactionToEdit ? transactionToEdit.type : type;
   const schema = currentTransactionType === 'income' ? IncomeTransactionSchema : ExpenseTransactionSchema;
@@ -82,9 +87,11 @@ export function TransactionForm({ type, mode, transactionToEdit, onFormSubmitSuc
         paymentMethodId: paymentMethods.length > 0 ? paymentMethods[0].id : '',
       });
     }
-  }, [mode, transactionToEdit, type, categories, paymentMethods, form.reset]);
+  }, [mode, transactionToEdit, form.reset, type, categories, paymentMethods]);
 
   const onSubmit = (data: FormData) => {
+    if (!mounted) return; // Should not happen if button is disabled
+
     if (!data.category) {
         toast({
             title: "Category Required",
@@ -103,10 +110,10 @@ export function TransactionForm({ type, mode, transactionToEdit, onFormSubmitSuc
     }
     try {
       const transactionDataPayload = {
-        type: data.type, // This comes from the form data, correctly set by schema/initial values
+        type: data.type, 
         amount: Number(data.amount),
         category: data.category,
-        date: data.date, // Already string 'yyyy-MM-dd'
+        date: data.date, 
         description: data.description,
         paymentMethodId: data.paymentMethodId,
       };
@@ -117,7 +124,7 @@ export function TransactionForm({ type, mode, transactionToEdit, onFormSubmitSuc
           title: `${transactionDataPayload.type === 'income' ? 'Income' : 'Expense'} Updated`,
           description: `${data.category}: $${Number(data.amount).toFixed(2)}`,
         });
-      } else { // mode === 'add'
+      } else { 
         addTransaction(transactionDataPayload as Omit<Transaction, 'id'>);
         toast({
           title: `${transactionDataPayload.type === 'income' ? 'Income' : 'Expense'} Added`,
@@ -126,10 +133,10 @@ export function TransactionForm({ type, mode, transactionToEdit, onFormSubmitSuc
       }
       
       if (onFormSubmitSuccess) {
-        onFormSubmitSuccess(); // Typically closes the dialog
+        onFormSubmitSuccess(); 
       }
       
-      if (mode === 'add') { // Only reset form fully for add mode if dialog isn't closing it
+      if (mode === 'add') { 
         form.reset({
            type: type,
            amount: 0,
@@ -150,7 +157,7 @@ export function TransactionForm({ type, mode, transactionToEdit, onFormSubmitSuc
     }
   };
 
-  const disableForm = categories.length === 0 || paymentMethods.length === 0;
+  const disableFormDueToMissingData = categories.length === 0 || paymentMethods.length === 0;
   let disabledMessage = "";
   if (categories.length === 0 && paymentMethods.length === 0) {
     disabledMessage = "Please add categories and payment methods."
@@ -159,6 +166,8 @@ export function TransactionForm({ type, mode, transactionToEdit, onFormSubmitSuc
   } else if (paymentMethods.length === 0) {
     disabledMessage = "Please add payment methods in the 'Payment Methods' section.";
   }
+
+  const formDisabled = !mounted || disableFormDueToMissingData;
 
   const buttonText = mode === 'add' 
     ? `Add ${currentTransactionType === 'income' ? 'Income' : 'Expense'}` 
@@ -175,7 +184,17 @@ export function TransactionForm({ type, mode, transactionToEdit, onFormSubmitSuc
             <FormItem>
               <FormLabel>Amount</FormLabel>
               <FormControl>
-                <Input type="number" placeholder="0.00" {...field} step="0.01" value={field.value === 0 && mode === 'add' ? '' : field.value} onChange={e => field.onChange(parseFloat(e.target.value) || 0)} />
+                <Input 
+                  type="number" 
+                  placeholder="0.00" 
+                  {...field} 
+                  value={
+                    field.value === undefined 
+                      ? '' 
+                      : (field.value === 0 && mode === 'add' ? '' : field.value)
+                  }
+                  onChange={e => field.onChange(parseFloat(e.target.value) || 0)} 
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -189,14 +208,20 @@ export function TransactionForm({ type, mode, transactionToEdit, onFormSubmitSuc
             <FormItem>
               <FormLabel>Category</FormLabel>
               <Select
-                key={`category-${mode}-${transactionToEdit?.id || 'add'}`}
+                key={`category-${mode}-${transactionToEdit?.id || 'add'}-${mounted}`}
                 onValueChange={field.onChange}
                 value={field.value}
-                disabled={categories.length === 0}
+                disabled={!mounted || categories.length === 0}
               >
                 <FormControl>
                   <SelectTrigger>
-                    <SelectValue placeholder={categories.length > 0 ? `Select ${currentTransactionType} category` : `No ${currentTransactionType} categories`} />
+                    <SelectValue 
+                      placeholder={
+                        !mounted 
+                          ? "Select an option" 
+                          : (categories.length > 0 ? `Select ${currentTransactionType} category` : `No ${currentTransactionType} categories`)
+                      } 
+                    />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
@@ -219,14 +244,20 @@ export function TransactionForm({ type, mode, transactionToEdit, onFormSubmitSuc
             <FormItem>
               <FormLabel>Payment Method</FormLabel>
               <Select
-                key={`paymentMethod-${mode}-${transactionToEdit?.id || 'add'}`}
+                key={`paymentMethod-${mode}-${transactionToEdit?.id || 'add'}-${mounted}`}
                 onValueChange={field.onChange}
                 value={field.value}
-                disabled={paymentMethods.length === 0}
+                disabled={!mounted || paymentMethods.length === 0}
               >
                 <FormControl>
                   <SelectTrigger>
-                    <SelectValue placeholder={paymentMethods.length > 0 ? "Select payment method" : "No payment methods"} />
+                    <SelectValue 
+                      placeholder={
+                        !mounted
+                          ? "Select an option"
+                          : (paymentMethods.length > 0 ? "Select payment method" : "No payment methods")
+                      }
+                    />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
@@ -257,8 +288,9 @@ export function TransactionForm({ type, mode, transactionToEdit, onFormSubmitSuc
                         "w-full pl-3 text-left font-normal",
                         !field.value && "text-muted-foreground"
                       )}
+                      disabled={!mounted}
                     >
-                      {field.value ? (
+                      {field.value && mounted ? (
                         format(new Date(field.value), "PPP")
                       ) : (
                         <span>Pick a date</span>
@@ -289,20 +321,24 @@ export function TransactionForm({ type, mode, transactionToEdit, onFormSubmitSuc
             <FormItem>
               <FormLabel>Description (Optional)</FormLabel>
               <FormControl>
-                <Input placeholder="e.g., Groceries, Monthly Salary" {...field} />
+                <Input 
+                  placeholder="e.g., Groceries, Monthly Salary" 
+                  {...field} 
+                  value={field.value ?? ''}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
         
-        {disableForm && (
+        {disableFormDueToMissingData && mounted && (
             <p className="text-sm text-destructive text-center px-2 py-1 bg-destructive/10 rounded-md">
               {disabledMessage}
             </p>
         )}
 
-        <Button type="submit" className="w-full bg-accent hover:bg-accent/90 text-accent-foreground" disabled={disableForm}>
+        <Button type="submit" className="w-full bg-accent hover:bg-accent/90 text-accent-foreground" disabled={formDisabled}>
           <ButtonIcon className="mr-2 h-4 w-4" />
           {buttonText}
         </Button>
