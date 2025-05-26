@@ -1,3 +1,4 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -11,52 +12,52 @@ body {
 
 @layer base {
   :root {
-    --background: 167 67% 92%; /* Light Desaturated Teal #E0F8F4 */
-    --foreground: 170 25% 20%; /* Darker Teal #264C47 */
+    --background: 0 0% 98%; /* Almost White */
+    --foreground: 0 0% 9%; /* Near Black */
 
-    --card: 167 67% 95%;
-    --card-foreground: 170 25% 20%;
+    --card: 0 0% 100%; /* White */
+    --card-foreground: 0 0% 9%; /* Near Black */
 
-    --popover: 167 67% 95%;
-    --popover-foreground: 170 25% 20%;
+    --popover: 0 0% 100%; /* White */
+    --popover-foreground: 0 0% 9%; /* Near Black */
 
-    --primary: 170 50% 66%; /* Soft Teal #77DBCD */
-    --primary-foreground: 170 30% 20%; /* Dark Teal #29524C */
+    --primary: 170 60% 45%; /* Stronger Teal */
+    --primary-foreground: 0 0% 100%; /* White */
 
-    --secondary: 167 60% 85%; /* Lighter teal */
-    --secondary-foreground: 170 25% 25%; /* Dark teal for secondary text */
+    --secondary: 0 0% 94%; /* Light Gray */
+    --secondary-foreground: 0 0% 9%; /* Near Black */
 
-    --muted: 167 60% 88%; /* Muted teal */
-    --muted-foreground: 170 25% 45%; /* Muted text color */
+    --muted: 0 0% 90%; /* Slightly Darker Gray */
+    --muted-foreground: 0 0% 40%; /* Darker Muted Text */
 
-    --accent: 11 86% 65%; /* Warm Coral #F27457 */
+    --accent: 11 86% 65%; /* Warm Coral */
     --accent-foreground: 0 0% 100%; /* White */
 
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
 
-    --border: 170 40% 80%;
-    --input: 170 40% 88%;
-    --ring: 170 50% 66%; /* Primary color for rings */
+    --border: 0 0% 89%; /* Light Gray Border */
+    --input: 0 0% 93%; /* Light Gray Input BG */
+    --ring: 170 60% 45%; /* New Primary Teal for rings */
 
     --radius: 0.5rem;
 
     /* Chart colors - Light Theme */
-    --chart-1: 170 50% 55%;
-    --chart-2: 11 80% 55%;
-    --chart-3: 190 50% 60%;
-    --chart-4: 30 70% 70%;
-    --chart-5: 170 30% 70%;
+    --chart-1: 170 60% 45%; /* New Primary Teal */
+    --chart-2: 11 86% 65%; /* Accent Coral */
+    --chart-3: 210 70% 55%; /* A nice blue */
+    --chart-4: 35 80% 60%; /* A warm orange/yellow */
+    --chart-5: 260 60% 65%; /* A pleasant purple */
 
     /* Sidebar colors - Light Theme */
-    --sidebar-background: 167 50% 88%;
-    --sidebar-foreground: 170 25% 20%;
-    --sidebar-primary: 170 50% 60%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 167 60% 80%;
-    --sidebar-accent-foreground: 170 25% 20%;
-    --sidebar-border: 170 40% 75%;
-    --sidebar-ring: 170 50% 66%;
+    --sidebar-background: 0 0% 97%; /* Very Light Gray */
+    --sidebar-foreground: 0 0% 9%; /* Near Black */
+    --sidebar-primary: 170 60% 45%; /* New Primary Teal */
+    --sidebar-primary-foreground: 0 0% 100%; /* White */
+    --sidebar-accent: 0 0% 90%; /* Gray for active/hover */
+    --sidebar-accent-foreground: 0 0% 9%; /* Near black text on gray accent */
+    --sidebar-border: 0 0% 88%; /* Light gray border for sidebar */
+    --sidebar-ring: 170 60% 45%; /* New Primary Teal for rings */
   }
 
   .dark {
