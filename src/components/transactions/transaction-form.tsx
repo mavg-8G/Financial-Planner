@@ -1,6 +1,6 @@
 
 "use client";
-import React from 'react'; // Changed from "import type React from 'react';"
+import React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
@@ -36,6 +36,7 @@ import { IncomeTransactionSchema, ExpenseTransactionSchema } from '@/lib/schemas
 import { cn } from '@/lib/utils';
 import { useTransactions } from '@/contexts/transactions-provider';
 import { useCategories } from '@/contexts/category-provider';
+import { usePaymentMethods } from '@/contexts/payment-method-provider'; // Added
 
 interface TransactionFormProps {
   type: TransactionType;
@@ -47,6 +48,7 @@ type FormData = z.infer<typeof IncomeTransactionSchema> | z.infer<typeof Expense
 export function TransactionForm({ type, onSuccess }: TransactionFormProps) {
   const { addTransaction } = useTransactions();
   const { incomeCategories, expenseCategories } = useCategories();
+  const { paymentMethods } = usePaymentMethods(); // Added
   const { toast } = useToast();
 
   const schema = type === 'income' ? IncomeTransactionSchema : ExpenseTransactionSchema;
@@ -60,10 +62,10 @@ export function TransactionForm({ type, onSuccess }: TransactionFormProps) {
       category: categories.length > 0 ? categories[0] : '',
       date: format(new Date(), 'yyyy-MM-dd'),
       description: '',
+      paymentMethodId: paymentMethods.length > 0 ? paymentMethods[0].id : '', // Added
     },
   });
 
-  // Update default category if categories list changes (e.g. after initial load from local storage)
   React.useEffect(() => {
     if (categories.length > 0 && !form.getValues('category')) {
       form.resetField('category', { defaultValue: categories[0] });
@@ -71,6 +73,14 @@ export function TransactionForm({ type, onSuccess }: TransactionFormProps) {
        form.resetField('category', { defaultValue: '' });
     }
   }, [categories, form]);
+
+  React.useEffect(() => { // Added for payment methods
+    if (paymentMethods.length > 0 && !form.getValues('paymentMethodId')) {
+      form.resetField('paymentMethodId', { defaultValue: paymentMethods[0].id });
+    } else if (paymentMethods.length === 0 && form.getValues('paymentMethodId')) {
+       form.resetField('paymentMethodId', { defaultValue: '' });
+    }
+  }, [paymentMethods, form]);
 
 
   const onSubmit = (data: FormData) => {
@@ -82,11 +92,20 @@ export function TransactionForm({ type, onSuccess }: TransactionFormProps) {
         });
         return;
     }
+    if (!data.paymentMethodId) { // Added check for payment method
+        toast({
+            title: "Payment Method Required",
+            description: "Please select a payment method for the transaction.",
+            variant: "destructive",
+        });
+        return;
+    }
     try {
       const transactionData: Omit<Transaction, 'id'> = {
         ...data,
         amount: Number(data.amount),
         date: data.date,
+        paymentMethodId: data.paymentMethodId, // Ensure it's passed
       };
       addTransaction(transactionData);
       toast({
@@ -99,6 +118,7 @@ export function TransactionForm({ type, onSuccess }: TransactionFormProps) {
          category: categories.length > 0 ? categories[0] : '',
          date: format(new Date(), 'yyyy-MM-dd'),
          description: '',
+         paymentMethodId: paymentMethods.length > 0 ? paymentMethods[0].id : '', // Reset payment method
       });
       if (onSuccess) onSuccess();
     } catch (error) {
@@ -110,6 +130,17 @@ export function TransactionForm({ type, onSuccess }: TransactionFormProps) {
       });
     }
   };
+
+  const disableForm = categories.length === 0 || paymentMethods.length === 0;
+  let disabledMessage = "";
+  if (categories.length === 0 && paymentMethods.length === 0) {
+    disabledMessage = "Please add categories and payment methods."
+  } else if (categories.length === 0) {
+    disabledMessage = "Please add categories in the 'Categories' section.";
+  } else if (paymentMethods.length === 0) {
+    disabledMessage = "Please add payment methods in the 'Payment Methods' section.";
+  }
+
 
   return (
     <Form {...form}>
@@ -137,7 +168,7 @@ export function TransactionForm({ type, onSuccess }: TransactionFormProps) {
               <Select onValueChange={field.onChange} value={field.value} disabled={categories.length === 0}>
                 <FormControl>
                   <SelectTrigger>
-                    <SelectValue placeholder={categories.length > 0 ? `Select ${type} category` : `No ${type} categories available`} />
+                    <SelectValue placeholder={categories.length > 0 ? `Select ${type} category` : `No ${type} categories`} />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
@@ -148,11 +179,38 @@ export function TransactionForm({ type, onSuccess }: TransactionFormProps) {
                   ))}
                 </SelectContent>
               </Select>
-              {categories.length === 0 && <p className="text-sm text-muted-foreground">Please add categories in the 'Categories' section.</p>}
+              {categories.length === 0 && !paymentMethods.length && <FormMessage />}
               <FormMessage />
             </FormItem>
           )}
         />
+
+        <FormField // Added Payment Method Field
+          control={form.control}
+          name="paymentMethodId"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Payment Method</FormLabel>
+              <Select onValueChange={field.onChange} value={field.value} disabled={paymentMethods.length === 0}>
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue placeholder={paymentMethods.length > 0 ? "Select payment method" : "No payment methods"} />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  {paymentMethods.map((pm) => (
+                    <SelectItem key={pm.id} value={pm.id}>
+                      {pm.name} ({pm.type})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {paymentMethods.length === 0 && !categories.length && <FormMessage />}
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
 
         <FormField
           control={form.control}
@@ -206,8 +264,14 @@ export function TransactionForm({ type, onSuccess }: TransactionFormProps) {
             </FormItem>
           )}
         />
+        
+        {disableForm && (
+            <p className="text-sm text-destructive text-center px-2 py-1 bg-destructive/10 rounded-md">
+              {disabledMessage}
+            </p>
+        )}
 
-        <Button type="submit" className="w-full bg-accent hover:bg-accent/90 text-accent-foreground" disabled={categories.length === 0}>
+        <Button type="submit" className="w-full bg-accent hover:bg-accent/90 text-accent-foreground" disabled={disableForm}>
           <PlusCircle className="mr-2 h-4 w-4" />
           Add {type === 'income' ? 'Income' : 'Expense'}
         </Button>

@@ -1,11 +1,13 @@
+
 "use client";
 import type React from 'react';
 import { format } from 'date-fns';
-import { Trash2 } from 'lucide-react';
+import { Trash2, Wallet } from 'lucide-react'; // Added Wallet icon
 import type { Transaction } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useTransactions } from '@/contexts/transactions-provider';
+import { usePaymentMethods } from '@/contexts/payment-method-provider'; // Added
 import { useToast } from '@/hooks/use-toast';
 import {
   AlertDialog,
@@ -25,6 +27,7 @@ interface TransactionListItemProps {
 
 export function TransactionListItem({ transaction }: TransactionListItemProps) {
   const { deleteTransaction } = useTransactions();
+  const { getPaymentMethodName } = usePaymentMethods(); // Added
   const { toast } = useToast();
 
   const handleDelete = () => {
@@ -37,6 +40,7 @@ export function TransactionListItem({ transaction }: TransactionListItemProps) {
 
   const formattedDate = format(new Date(transaction.date), 'MMM dd, yyyy');
   const amountColor = transaction.type === 'income' ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400';
+  const paymentMethodName = getPaymentMethodName(transaction.paymentMethodId);
 
   return (
     <Card className="mb-4 shadow-md hover:shadow-lg transition-shadow duration-200">
@@ -44,7 +48,16 @@ export function TransactionListItem({ transaction }: TransactionListItemProps) {
         <div className="flex justify-between items-start">
           <div>
             <CardTitle className="text-lg">{transaction.category}</CardTitle>
-            <CardDescription className="text-xs">{formattedDate}</CardDescription>
+            <CardDescription className="text-xs flex items-center gap-2">
+              <span>{formattedDate}</span>
+              {paymentMethodName !== 'N/A' && (
+                <>
+                  <span className="text-muted-foreground/50">•</span>
+                  <Wallet className="h-3 w-3 inline-block mr-1 text-muted-foreground" /> 
+                  <span>{paymentMethodName}</span>
+                </>
+              )}
+            </CardDescription>
           </div>
           <AlertDialog>
             <AlertDialogTrigger asChild>
