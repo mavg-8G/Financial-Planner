@@ -82,8 +82,8 @@ body {
     --accent: 11 86% 65%; /* Warm Coral #F27457 */
     --accent-foreground: 0 0% 100%; /* White */
 
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
+    --destructive: 0 85% 65%; /* Brighter Red for dark mode text contrast */
+    --destructive-foreground: 0 0% 98%; /* White/Light text on destructive background */
 
     --border: 170 15% 30%;
     --input: 170 15% 25%;
