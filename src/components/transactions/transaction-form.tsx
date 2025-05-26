@@ -82,7 +82,7 @@ export function TransactionForm({ type, mode, transactionToEdit, onFormSubmitSuc
         paymentMethodId: paymentMethods.length > 0 ? paymentMethods[0].id : '',
       });
     }
-  }, [mode, transactionToEdit, form, type, categories, paymentMethods]); // form.reset is stable
+  }, [mode, transactionToEdit, type, categories, paymentMethods, form.reset]);
 
   const onSubmit = (data: FormData) => {
     if (!data.category) {
