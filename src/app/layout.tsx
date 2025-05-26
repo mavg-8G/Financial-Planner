@@ -1,8 +1,10 @@
+
 import type { Metadata } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
 import { ThemeProvider } from '@/contexts/theme-provider';
 import { TransactionsProvider } from '@/contexts/transactions-provider';
+import { CategoryProvider } from '@/contexts/category-provider'; // Added
 import { Toaster } from "@/components/ui/toaster";
 import {
   SidebarProvider,
@@ -43,32 +45,34 @@ export default function RootLayout({
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
         <ThemeProvider defaultTheme="light">
           <TransactionsProvider>
-            <SidebarProvider>
-              <Sidebar collapsible="icon">
-                <SidebarHeader className="p-4">
-                  <AppLogo />
-                </SidebarHeader>
-                <SidebarContent>
-                  <MainNavigation />
-                </SidebarContent>
-                <SidebarFooter className="p-2">
-                  {/* UserNav can be placed here later if needed */}
-                  {/* <Button variant="ghost" className="w-full justify-start">User Profile</Button> */}
-                </SidebarFooter>
-              </Sidebar>
-              <SidebarInset>
-                <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-4 border-b bg-background/80 px-4 backdrop-blur-sm sm:h-16 sm:px-6">
-                  <SidebarTrigger className="md:hidden" />
-                  <div className="flex-1">
-                    {/* Header content, e.g., page title or search bar */}
-                  </div>
-                  <ThemeSwitcher />
-                </header>
-                <main className="flex-1 p-4 sm:p-6">
-                  {children}
-                </main>
-              </SidebarInset>
-            </SidebarProvider>
+            <CategoryProvider> {/* Added CategoryProvider wrapper */}
+              <SidebarProvider>
+                <Sidebar collapsible="icon">
+                  <SidebarHeader className="p-4">
+                    <AppLogo />
+                  </SidebarHeader>
+                  <SidebarContent>
+                    <MainNavigation />
+                  </SidebarContent>
+                  <SidebarFooter className="p-2">
+                    {/* UserNav can be placed here later if needed */}
+                    {/* <Button variant="ghost" className="w-full justify-start">User Profile</Button> */}
+                  </SidebarFooter>
+                </Sidebar>
+                <SidebarInset>
+                  <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-4 border-b bg-background/80 px-4 backdrop-blur-sm sm:h-16 sm:px-6">
+                    <SidebarTrigger className="md:hidden" />
+                    <div className="flex-1">
+                      {/* Header content, e.g., page title or search bar */}
+                    </div>
+                    <ThemeSwitcher />
+                  </header>
+                  <main className="flex-1 p-4 sm:p-6">
+                    {children}
+                  </main>
+                </SidebarInset>
+              </SidebarProvider>
+            </CategoryProvider>
             <Toaster />
           </TransactionsProvider>
         </ThemeProvider>

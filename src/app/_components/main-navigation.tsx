@@ -1,7 +1,8 @@
+
 "use client";
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, TrendingUp, TrendingDown, Settings } from 'lucide-react';
+import { LayoutDashboard, TrendingUp, TrendingDown, Settings, Tags } from 'lucide-react'; // Added Tags
 import {
   SidebarMenu,
   SidebarMenuItem,
@@ -13,6 +14,7 @@ const navItems = [
   { href: '/', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/income', label: 'Income', icon: TrendingUp },
   { href: '/expenses', label: 'Expenses', icon: TrendingDown },
+  { href: '/categories', label: 'Categories', icon: Tags }, // Added Categories link
   // { href: '/settings', label: 'Settings', icon: Settings }, // Example for future
 ];
 
