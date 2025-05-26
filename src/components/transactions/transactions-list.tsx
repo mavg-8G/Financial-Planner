@@ -1,16 +1,29 @@
 
 "use client";
-import type React from 'react';
+import React, { useState, useEffect } from 'react';
 import type { Transaction } from '@/lib/types';
 import { TransactionListItem } from './transaction-list-item';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
 interface TransactionsListProps {
   transactions: Transaction[];
-  onEditTransaction: (transaction: Transaction) => void; // Added prop to handle edit
+  onEditTransaction: (transaction: Transaction) => void;
 }
 
 export function TransactionsList({ transactions, onEditTransaction }: TransactionsListProps) {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) {
+    // Render a consistent placeholder on the server and during initial client hydration
+    // This could be a loading spinner or a minimal version of the ScrollArea if needed
+    // For simplicity, a loading message is often sufficient.
+    return <p className="text-center text-muted-foreground mt-8">Loading transactions...</p>;
+  }
+
   if (transactions.length === 0) {
     return <p className="text-center text-muted-foreground mt-8">No transactions yet.</p>;
   }
