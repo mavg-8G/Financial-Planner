@@ -26,7 +26,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
+  // AlertDialogTrigger, // No longer needed here directly for each item if controlled globally
 } from "@/components/ui/alert-dialog";
 
 type CategoryType = 'income' | 'expense';
@@ -114,11 +114,16 @@ export default function CategoriesPage() {
               <Button variant="ghost" size="icon" onClick={() => openEditDialog(cat, type)} aria-label={`Edit category ${cat}`}>
                 <Pencil className="h-4 w-4" />
               </Button>
-              <AlertDialogTrigger asChild>
-                 <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive/90" onClick={() => setDeletingCategory({ name: cat, type })} aria-label={`Delete category ${cat}`}>
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-              </AlertDialogTrigger>
+              {/* AlertDialogTrigger removed here. The button's onClick now solely controls the dialog state. */}
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="text-destructive hover:text-destructive/90" 
+                onClick={() => setDeletingCategory({ name: cat, type })} 
+                aria-label={`Delete category ${cat}`}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
             </div>
           </div>
         ))}
