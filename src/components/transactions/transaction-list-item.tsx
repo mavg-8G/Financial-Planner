@@ -1,0 +1,86 @@
+"use client";
+import type React from 'react';
+import { format } from 'date-fns';
+import { Trash2 } from 'lucide-react';
+import type { Transaction } from '@/lib/types';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { useTransactions } from '@/contexts/transactions-provider';
+import { useToast } from '@/hooks/use-toast';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+
+interface TransactionListItemProps {
+  transaction: Transaction;
+}
+
+export function TransactionListItem({ transaction }: TransactionListItemProps) {
+  const { deleteTransaction } = useTransactions();
+  const { toast } = useToast();
+
+  const handleDelete = () => {
+    deleteTransaction(transaction.id);
+    toast({
+      title: "Transaction Deleted",
+      description: `${transaction.category}: $${transaction.amount.toFixed(2)} removed.`,
+    });
+  };
+
+  const formattedDate = format(new Date(transaction.date), 'MMM dd, yyyy');
+  const amountColor = transaction.type === 'income' ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400';
+
+  return (
+    <Card className="mb-4 shadow-md hover:shadow-lg transition-shadow duration-200">
+      <CardHeader className="pb-2">
+        <div className="flex justify-between items-start">
+          <div>
+            <CardTitle className="text-lg">{transaction.category}</CardTitle>
+            <CardDescription className="text-xs">{formattedDate}</CardDescription>
+          </div>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive">
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  This action cannot be undone. This will permanently delete this transaction.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90">
+                  Delete
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className="flex justify-between items-center">
+          <p className={`text-xl font-semibold ${amountColor}`}>
+            {transaction.type === 'income' ? '+' : '-'}${transaction.amount.toFixed(2)}
+          </p>
+          {transaction.description && (
+            <p className="text-sm text-muted-foreground truncate max-w-[60%]">
+              {transaction.description}
+            </p>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
