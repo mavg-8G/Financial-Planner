@@ -75,7 +75,7 @@ export default function SettingsPage() {
                 Values are not converted. Use conversion rates below for reference.
               </p>
 
-              {/* Conversion Rates Inputs - Moved Here */}
+              {/* Conversion Rates Inputs */}
               <div className="pt-4">
                 <Label className="text-base font-medium block mb-2">
                   Conversion Rates (against 1 USD)
@@ -83,7 +83,7 @@ export default function SettingsPage() {
                 <p className="text-xs text-muted-foreground mb-3 px-1">
                   Define how many units of each currency are equivalent to 1 US Dollar. These rates are for reference.
                 </p>
-                <div className="space-y-3">
+                <div className="grid gap-4 md:grid-cols-2"> {/* Changed from space-y-3 */}
                   {popularCurrencies.filter(c => c.code !== 'USD').map(currency => (
                     <div key={currency.code} className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3 border rounded-lg bg-secondary/30">
                       <Label htmlFor={`rate-${currency.code}`} className="text-sm sm:text-base font-medium flex-shrink-0">
@@ -105,7 +105,7 @@ export default function SettingsPage() {
                     </div>
                   ))}
                   {popularCurrencies.filter(c => c.code !== 'USD').length === 0 && (
-                    <p className="text-sm text-muted-foreground px-1">No other popular currencies configured for conversion rates.</p>
+                    <p className="text-sm text-muted-foreground px-1 md:col-span-2">No other popular currencies configured for conversion rates.</p>
                   )}
                 </div>
               </div>
@@ -139,8 +139,6 @@ export default function SettingsPage() {
           </div>
         </CardContent>
       </Card>
-
-      {/* The separate "Conversion Rates" Card is now removed */}
     </div>
   );
 }
