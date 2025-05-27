@@ -1,7 +1,7 @@
 
 "use client";
 import type React from 'react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react'; // Added useEffect
 import { useCategories } from '@/contexts/category-provider';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -26,7 +26,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  // AlertDialogTrigger, // No longer needed here directly for each item if controlled globally
 } from "@/components/ui/alert-dialog";
 
 type CategoryType = 'income' | 'expense';
@@ -53,6 +52,11 @@ export default function CategoriesPage() {
 
   // State for Delete Dialog
   const [deletingCategory, setDeletingCategory] = useState<{ name: string; type: CategoryType } | null>(null);
+
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
 
   const handleAddIncomeCategory = (e: React.FormEvent) => {
@@ -114,7 +118,6 @@ export default function CategoriesPage() {
               <Button variant="ghost" size="icon" onClick={() => openEditDialog(cat, type)} aria-label={`Edit category ${cat}`}>
                 <Pencil className="h-4 w-4" />
               </Button>
-              {/* AlertDialogTrigger removed here. The button's onClick now solely controls the dialog state. */}
               <Button 
                 variant="ghost" 
                 size="icon" 
@@ -130,6 +133,39 @@ export default function CategoriesPage() {
       </div>
     );
   };
+
+  if (!mounted) {
+    return (
+      <div className="container mx-auto py-8 space-y-8">
+        <h1 className="text-3xl font-bold text-foreground">Manage Categories</h1>
+        <div className="grid md:grid-cols-2 gap-8">
+          <Card className="shadow-lg">
+            <CardHeader>
+              <CardTitle className="text-xl">Income Categories</CardTitle>
+              <CardDescription>Loading categories...</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-center justify-center h-20">
+                <p className="text-muted-foreground">Loading...</p>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="shadow-lg">
+            <CardHeader>
+              <CardTitle className="text-xl">Expense Categories</CardTitle>
+              <CardDescription>Loading categories...</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-center justify-center h-20">
+                <p className="text-muted-foreground">Loading...</p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
 
 
   return (
