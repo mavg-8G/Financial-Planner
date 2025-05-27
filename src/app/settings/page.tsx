@@ -1,12 +1,45 @@
 
 "use client";
-import React from 'react';
+import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+// Minimal Button component for placeholder functionality
+// In a real scenario, you'd import this from '@/components/ui/button'
+const Button = ({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & {variant?: string}) => (
+  <button 
+    {...props} 
+    className={`px-4 py-2 rounded-md text-sm font-medium border
+      ${props.disabled ? 'opacity-50 cursor-not-allowed' : ''}
+      ${props.variant === 'destructive' ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90 border-destructive' 
+                                        : 'bg-background hover:bg-accent hover:text-accent-foreground border-input'}
+    `}
+  >
+    {children}
+  </button>
+);
+
+const popularCurrencies = [
+  { code: 'USD', name: 'US Dollar' },
+  { code: 'EUR', name: 'Euro' },
+  { code: 'GBP', name: 'British Pound' },
+  { code: 'JPY', name: 'Japanese Yen' },
+  { code: 'CAD', name: 'Canadian Dollar' },
+  { code: 'AUD', name: 'Australian Dollar' },
+  { code: 'CHF', name: 'Swiss Franc' },
+];
 
 export default function SettingsPage() {
+  const [defaultCurrency, setDefaultCurrency] = useState<string>('USD'); // Default to USD
+
   return (
     <div className="container mx-auto py-8 space-y-8">
       <h1 className="text-3xl font-bold text-foreground">Settings</h1>
@@ -26,23 +59,34 @@ export default function SettingsPage() {
           <Separator />
 
           <div>
-            <h3 className="text-lg font-medium text-foreground mb-3">Localization</h3>
+            <h3 className="text-lg font-medium text-foreground mb-3">Currency Settings</h3>
             <div className="space-y-4">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 p-4 border rounded-lg">
                 <div>
-                  <Label htmlFor="multi-currency-switch" className="text-base font-medium">
-                    Multi-Currency Support
+                  <Label htmlFor="default-currency-select" className="text-base font-medium">
+                    Default Currency
                   </Label>
                   <p className="text-xs text-muted-foreground mt-1">
-                    Enable this to manage transactions and accounts in different currencies.
-                  </p>
-                   <p className="text-xs text-destructive/80 mt-0.5">
-                    (This feature is not yet implemented)
+                    Choose the default currency for your financial entries.
                   </p>
                 </div>
-                <Switch id="multi-currency-switch" disabled aria-label="Toggle multi-currency support" />
+                <Select value={defaultCurrency} onValueChange={setDefaultCurrency}>
+                  <SelectTrigger id="default-currency-select" className="w-full sm:w-[200px]">
+                    <SelectValue placeholder="Select currency" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {popularCurrencies.map(currency => (
+                      <SelectItem key={currency.code} value={currency.code}>
+                        {currency.code} - {currency.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
-              {/* Future localization settings like date format, language, etc. */}
+               <p className="text-xs text-muted-foreground mt-1">
+                    Note: Changing the default currency here is currently a UI placeholder.
+                    It does not yet affect calculations or transaction entries. Full multi-currency support is a future enhancement.
+                </p>
             </div>
           </div>
           
@@ -71,25 +115,8 @@ export default function SettingsPage() {
                     </div>
                 </div>
             </div>
-
-
         </CardContent>
       </Card>
     </div>
   );
 }
-
-// Minimal Button component for placeholder functionality
-// In a real scenario, you'd import this from '@/components/ui/button'
-const Button = ({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & {variant?: string}) => (
-  <button 
-    {...props} 
-    className={`px-4 py-2 rounded-md text-sm font-medium border
-      ${props.disabled ? 'opacity-50 cursor-not-allowed' : ''}
-      ${props.variant === 'destructive' ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90 border-destructive' 
-                                        : 'bg-background hover:bg-accent hover:text-accent-foreground border-input'}
-    `}
-  >
-    {children}
-  </button>
-);
