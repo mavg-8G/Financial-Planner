@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -177,7 +178,7 @@ const Sidebar = React.forwardRef<
   ) => {
     const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
 
-    if (collapsible === "none") {
+    if (collapsible === "none" && !isMobile) { // Keep non-collapsible sidebar on desktop if explicitly set
       return (
         <div
           className={cn(
@@ -191,7 +192,7 @@ const Sidebar = React.forwardRef<
         </div>
       )
     }
-
+    
     if (isMobile) {
       return (
         <Sheet open={openMobile} onOpenChange={setOpenMobile} {...props}>
@@ -212,6 +213,18 @@ const Sidebar = React.forwardRef<
       )
     }
 
+    // If not mobile, and we want to remove the sidebar for desktop, return null.
+    // Except if collapsible is "none", which is handled above.
+    if (!isMobile) {
+        return null;
+    }
+
+    // Original desktop logic is now effectively removed by the `return null` above for non-mobile views.
+    // The following code would have been for the desktop sidebar.
+    // This ensures that if for some reason isMobile is false and collapsible is not 'none', nothing is rendered.
+    return null;
+
+    /* Original desktop rendering logic (now removed for desktop by returning null above):
     return (
       <div
         ref={ref}
@@ -221,7 +234,6 @@ const Sidebar = React.forwardRef<
         data-variant={variant}
         data-side={side}
       >
-        {/* This is what handles the sidebar gap on desktop */}
         <div
           className={cn(
             "duration-200 relative h-svh w-[--sidebar-width] bg-transparent transition-[width] ease-linear",
@@ -238,7 +250,6 @@ const Sidebar = React.forwardRef<
             side === "left"
               ? "left-0 group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]"
               : "right-0 group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]",
-            // Adjust the padding for floating and inset variants.
             variant === "floating" || variant === "inset"
               ? "p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)_+_theme(spacing.4)_+2px)]"
               : "group-data-[collapsible=icon]:w-[--sidebar-width-icon] group-data-[side=left]:border-r group-data-[side=right]:border-l",
@@ -255,6 +266,7 @@ const Sidebar = React.forwardRef<
         </div>
       </div>
     )
+    */
   }
 )
 Sidebar.displayName = "Sidebar"
