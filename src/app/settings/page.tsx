@@ -1,6 +1,7 @@
 
 "use client";
 import type React from 'react';
+import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -14,7 +15,13 @@ import {
 } from "@/components/ui/select";
 import { Button } from '@/components/ui/button';
 import { useCurrency } from '@/contexts/currency-provider';
+import { useTransactions } from '@/contexts/transactions-provider';
+import { useCategories } from '@/contexts/category-provider';
+import { usePaymentMethods } from '@/contexts/payment-method-provider';
+import { useTransfers } from '@/contexts/transfer-provider';
 import { popularCurrencies } from '@/lib/constants';
+import { convertToCSV, downloadCSV } from '@/lib/export-utils';
+import { useToast } from '@/hooks/use-toast';
 
 export default function SettingsPage() {
   const {
@@ -24,6 +31,13 @@ export default function SettingsPage() {
     updateConversionRate,
     getSymbol,
   } = useCurrency();
+  const { toast } = useToast();
+
+  const { transactions } = useTransactions();
+  const { incomeCategories, expenseCategories } = useCategories();
+  const { paymentMethods } = usePaymentMethods();
+  const { transfers } = useTransfers();
+
 
   const handleRateChange = (code: string, value: string) => {
     const rate = parseFloat(value);
@@ -33,6 +47,66 @@ export default function SettingsPage() {
       updateConversionRate(code, null); // Allow clearing the rate
     }
   };
+
+  const handleExportData = async () => {
+    try {
+      // 1. Transactions
+      const transactionsCSV = convertToCSV(transactions.map(t => ({
+        id: t.id,
+        type: t.type,
+        amount_usd: t.amount, // Amount is stored in USD
+        category: t.category,
+        date: t.date,
+        description: t.description || '',
+        paymentMethodId: t.paymentMethodId
+      })), ['id', 'type', 'amount_usd', 'category', 'date', 'description', 'paymentMethodId']);
+      downloadCSV(transactionsCSV, 'transactions.csv');
+
+      // 2. Income Categories
+      const incomeCategoriesCSV = convertToCSV(incomeCategories.map(cat => ({ category_name: cat })), ['category_name']);
+      downloadCSV(incomeCategoriesCSV, 'income_categories.csv');
+
+      // 3. Expense Categories
+      const expenseCategoriesCSV = convertToCSV(expenseCategories.map(cat => ({ category_name: cat })), ['category_name']);
+      downloadCSV(expenseCategoriesCSV, 'expense_categories.csv');
+
+      // 4. Payment Methods (Balance Accounts)
+      const paymentMethodsCSV = convertToCSV(paymentMethods.map(pm => ({
+        id: pm.id,
+        name: pm.name,
+        type: pm.type,
+        initialBalance_usd: pm.initialBalance, // Stored in USD
+        currentBalance_usd: pm.currentBalance  // Stored in USD
+      })), ['id', 'name', 'type', 'initialBalance_usd', 'currentBalance_usd']);
+      downloadCSV(paymentMethodsCSV, 'balance_accounts.csv');
+
+      // 5. Transfers
+      const transfersCSV = convertToCSV(transfers.map(tr => ({
+        id: tr.id,
+        fromPaymentMethodId: tr.fromPaymentMethodId,
+        toPaymentMethodId: tr.toPaymentMethodId,
+        amount_usd: tr.amount, // Stored in USD
+        fee_usd: tr.fee,       // Stored in USD
+        date: tr.date,
+        description: tr.description || ''
+      })), ['id', 'fromPaymentMethodId', 'toPaymentMethodId', 'amount_usd', 'fee_usd', 'date', 'description']);
+      downloadCSV(transfersCSV, 'transfers.csv');
+      
+      toast({
+        title: "Data Exported",
+        description: "Your data has been exported to CSV files.",
+      });
+
+    } catch (error) {
+      console.error("Error exporting data:", error);
+      toast({
+        title: "Export Failed",
+        description: "An error occurred while exporting your data.",
+        variant: "destructive",
+      });
+    }
+  };
+
 
   return (
     <div className="container mx-auto py-8 space-y-8">
@@ -55,6 +129,7 @@ export default function SettingsPage() {
                   </Label>
                   <p className="text-xs text-muted-foreground mt-1">
                     Choose the default currency for displaying amounts.
+                    Stored values are always in USD.
                   </p>
                 </div>
                 <Select value={defaultCurrencyCode} onValueChange={updateDefaultCurrencyCode}>
@@ -70,20 +145,18 @@ export default function SettingsPage() {
                   </SelectContent>
                 </Select>
               </div>
-              <p className="text-xs text-muted-foreground mt-1 px-1">
-                Changing the default currency symbol affects display only.
-                Values are not converted. Use conversion rates below for reference.
-              </p>
-
+             
               {/* Conversion Rates Inputs */}
               <div className="pt-4">
                 <Label className="text-base font-medium block mb-2">
-                  Conversion Rates (against 1 USD)
+                  Conversion Rates (for display purposes)
                 </Label>
                 <p className="text-xs text-muted-foreground mb-3 px-1">
-                  Define how many units of each currency are equivalent to 1 US Dollar. These rates are for reference.
+                  Define how many units of each currency are equivalent to 1 US Dollar.
+                  These rates are used to display values in your selected default currency.
+                  All data is stored in USD.
                 </p>
-                <div className="grid gap-4 md:grid-cols-2"> {/* Changed from space-y-3 */}
+                <div className="grid gap-4 md:grid-cols-2">
                   {popularCurrencies.filter(c => c.code !== 'USD').map(currency => (
                     <div key={currency.code} className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3 border rounded-lg bg-secondary/30">
                       <Label htmlFor={`rate-${currency.code}`} className="text-sm sm:text-base font-medium flex-shrink-0">
@@ -122,9 +195,9 @@ export default function SettingsPage() {
                   Export Data
                 </Label>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Export your financial data (transactions, categories, etc.) to a CSV file.
+                  Export your financial data (transactions, categories, balance accounts, transfers) to individual CSV files. All monetary values will be in USD.
                 </p>
-                <Button variant="outline" className="mt-2" disabled>Export (Coming Soon)</Button>
+                <Button variant="outline" className="mt-2" onClick={handleExportData}>Export Data</Button>
               </div>
               <div className="p-4 border rounded-lg bg-destructive/5 border-destructive/20">
                 <Label className="text-base font-medium text-destructive">
