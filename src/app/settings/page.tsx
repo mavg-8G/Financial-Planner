@@ -11,21 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-
-// Minimal Button component for placeholder functionality
-// In a real scenario, you'd import this from '@/components/ui/button'
-const Button = ({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & {variant?: string}) => (
-  <button 
-    {...props} 
-    className={`px-4 py-2 rounded-md text-sm font-medium border
-      ${props.disabled ? 'opacity-50 cursor-not-allowed' : ''}
-      ${props.variant === 'destructive' ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90 border-destructive' 
-                                        : 'bg-background hover:bg-accent hover:text-accent-foreground border-input'}
-    `}
-  >
-    {children}
-  </button>
-);
+import { Button } from '@/components/ui/button'; // Using actual Button component
 
 const popularCurrencies = [
   { code: 'USD', name: 'US Dollar' },
@@ -84,7 +70,7 @@ export default function SettingsPage() {
                 </Select>
               </div>
                <p className="text-xs text-muted-foreground mt-1">
-                    Note: Changing the default currency here is currently a UI placeholder.
+                    Changing the default currency here is currently a UI placeholder.
                     It does not yet affect calculations or transaction entries. Full multi-currency support is a future enhancement.
                 </p>
             </div>
