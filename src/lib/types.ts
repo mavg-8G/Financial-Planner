@@ -12,11 +12,21 @@ export interface PaymentMethod {
 }
 
 export interface Transaction {
-  id: string;
+  id:string;
   type: TransactionType;
   amount: number;
   category: string;
   date: string; // ISO string format YYYY-MM-DD
   description?: string;
-  paymentMethodId: string; // New field
+  paymentMethodId: string; 
+}
+
+export interface Transfer {
+  id: string;
+  fromPaymentMethodId: string;
+  toPaymentMethodId: string;
+  amount: number;
+  fee: number; // Optional, defaults to 0
+  date: string; // ISO string format YYYY-MM-DD
+  description?: string;
 }

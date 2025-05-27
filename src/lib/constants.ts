@@ -7,10 +7,11 @@ export const LOCAL_STORAGE_KEYS = {
   INCOME_CATEGORIES: 'fiscalFlowIncomeCategories',
   EXPENSE_CATEGORIES: 'fiscalFlowExpenseCategories',
   PAYMENT_METHODS: 'fiscalFlowPaymentMethods',
+  TRANSFERS: 'fiscalFlowTransfers', // New key for transfers
 };
 
-export const DEFAULT_INCOME_CATEGORIES = ['Salary', 'Freelance', 'Investment', 'Gift', 'Other'] as const;
-export const DEFAULT_EXPENSE_CATEGORIES = ['Housing', 'Food', 'Transport', 'Utilities', 'Health', 'Entertainment', 'Education', 'Other'] as const;
+export const DEFAULT_INCOME_CATEGORIES = ['Salary', 'Freelance', 'Investment', 'Gift', 'Internal Transfer In', 'Other'] as const;
+export const DEFAULT_EXPENSE_CATEGORIES = ['Housing', 'Food', 'Transport', 'Utilities', 'Health', 'Entertainment', 'Education', 'Internal Transfer Out', 'Transfer Fee', 'Other'] as const;
 
 export type IncomeCategory = string;
 export type ExpenseCategory = string;
@@ -41,8 +42,7 @@ export const DEFAULT_PAYMENT_METHODS: PaymentMethod[] = [
     id: 'f3d9c1a0-7b6e-4c5d-8e9f-2a1b0c8d7e4f', // Example UUID
     name: 'Credit Card Mastercard',
     type: 'Credit Card',
-    initialBalance: 0, // Credit cards usually start with a 0 balance or a credit limit.
-    currentBalance: 0,
+    initialBalance: -200, // Example of a debt
+    currentBalance: -200,
   },
 ] as const;
-

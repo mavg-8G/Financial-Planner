@@ -6,6 +6,7 @@ import { ThemeProvider } from '@/contexts/theme-provider';
 import { TransactionsProvider } from '@/contexts/transactions-provider';
 import { CategoryProvider } from '@/contexts/category-provider';
 import { PaymentMethodProvider } from '@/contexts/payment-method-provider';
+import { TransferProvider } from '@/contexts/transfer-provider'; // Added
 import { Toaster } from "@/components/ui/toaster";
 import {
   SidebarProvider,
@@ -18,7 +19,7 @@ import {
 } from '@/components/ui/sidebar';
 import { AppLogo } from './_components/app-logo';
 import { MainNavigation } from './_components/main-navigation';
-import { DesktopHeaderNavigation } from './_components/desktop-header-navigation'; // Added
+import { DesktopHeaderNavigation } from './_components/desktop-header-navigation';
 import { ThemeSwitcher } from './_components/theme-switcher';
 
 const geistSans = Geist({
@@ -46,44 +47,40 @@ export default function RootLayout({
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
         <ThemeProvider defaultTheme="light">
           <PaymentMethodProvider>
-            <TransactionsProvider>
-              <CategoryProvider> 
-                <SidebarProvider>
-                  <Sidebar collapsible="icon">
-                    {/* AppLogo in SidebarHeader now only for mobile display when sidebar is open */}
-                    <SidebarHeader className="p-4 border-b md:hidden">
-                      <AppLogo />
-                    </SidebarHeader>
-                    <SidebarContent>
-                      {/* MainNavigation now primarily serves the mobile sidebar */}
-                      <MainNavigation />
-                    </SidebarContent>
-                    <SidebarFooter className="p-2">
-                      {/* UserNav can be placed here later if needed */}
-                    </SidebarFooter>
-                  </Sidebar>
-                  <SidebarInset>
-                    <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-4 border-b bg-background/80 px-4 backdrop-blur-sm sm:h-16 sm:px-6">
-                      <div className="flex items-center gap-x-4">
-                        {/* AppLogo is now always in the main header */}
+            <CategoryProvider> 
+              <TransactionsProvider> {/* TransactionsProvider needs CategoryProvider */}
+                <TransferProvider> {/* TransferProvider needs Transactions & PaymentMethods */}
+                  <SidebarProvider>
+                    <Sidebar collapsible="icon">
+                      <SidebarHeader className="p-4 border-b md:hidden">
                         <AppLogo />
-                        {/* DesktopHeaderNavigation for desktop views */}
-                        <DesktopHeaderNavigation />
-                      </div>
-                      <div className="flex items-center gap-x-2">
-                        <ThemeSwitcher />
-                        {/* SidebarTrigger remains for mobile */}
-                        <SidebarTrigger className="md:hidden" />
-                      </div>
-                    </header>
-                    <main className="flex-1 p-4 sm:p-6">
-                      {children}
-                    </main>
-                  </SidebarInset>
-                </SidebarProvider>
-              </CategoryProvider>
-              <Toaster />
-            </TransactionsProvider>
+                      </SidebarHeader>
+                      <SidebarContent>
+                        <MainNavigation />
+                      </SidebarContent>
+                      <SidebarFooter className="p-2">
+                      </SidebarFooter>
+                    </Sidebar>
+                    <SidebarInset>
+                      <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-4 border-b bg-background/80 px-4 backdrop-blur-sm sm:h-16 sm:px-6">
+                        <div className="flex items-center gap-x-4">
+                          <AppLogo />
+                          <DesktopHeaderNavigation />
+                        </div>
+                        <div className="flex items-center gap-x-2">
+                          <ThemeSwitcher />
+                          <SidebarTrigger className="md:hidden" />
+                        </div>
+                      </header>
+                      <main className="flex-1 p-4 sm:p-6">
+                        {children}
+                      </main>
+                    </SidebarInset>
+                  </SidebarProvider>
+                </TransferProvider>
+              </TransactionsProvider>
+            </CategoryProvider>
+            <Toaster />
           </PaymentMethodProvider>
         </ThemeProvider>
       </body>
