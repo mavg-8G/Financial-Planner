@@ -1,7 +1,7 @@
 
 "use client";
 import type React from 'react';
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -21,7 +21,21 @@ import { usePaymentMethods } from '@/contexts/payment-method-provider';
 import { useTransfers } from '@/contexts/transfer-provider';
 import { popularCurrencies } from '@/lib/constants';
 import { convertToCSV, downloadCSV } from '@/lib/export-utils';
+import { parseCSVToObjects } from '@/lib/import-utils';
 import { useToast } from '@/hooks/use-toast';
+import type { Transaction, PaymentMethod, Transfer } from '@/lib/types';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
+type FileType = 'transactions' | 'incomeCategories' | 'expenseCategories' | 'balanceAccounts' | 'transfers';
 
 export default function SettingsPage() {
   const {
@@ -33,28 +47,29 @@ export default function SettingsPage() {
   } = useCurrency();
   const { toast } = useToast();
 
-  const { transactions } = useTransactions();
-  const { incomeCategories, expenseCategories } = useCategories();
-  const { paymentMethods } = usePaymentMethods();
-  const { transfers } = useTransfers();
+  const { transactions, replaceAllTransactions } = useTransactions();
+  const { incomeCategories, expenseCategories, replaceAllCategories } = useCategories();
+  const { paymentMethods, replaceAllPaymentMethods } = usePaymentMethods();
+  const { transfers, replaceAllTransfers } = useTransfers();
 
+  const [isImportConfirmOpen, setIsImportConfirmOpen] = useState(false);
+  const [filesToImport, setFilesToImport] = useState<{ [key in FileType]?: File }>({});
 
   const handleRateChange = (code: string, value: string) => {
     const rate = parseFloat(value);
     if (!isNaN(rate) && rate > 0) {
       updateConversionRate(code, rate);
     } else if (value === '') {
-      updateConversionRate(code, null); // Allow clearing the rate
+      updateConversionRate(code, null); 
     }
   };
 
   const handleExportData = async () => {
     try {
-      // 1. Transactions
       const transactionsCSV = convertToCSV(transactions.map(t => ({
         id: t.id,
         type: t.type,
-        amount_usd: t.amount, // Amount is stored in USD
+        amount_usd: t.amount,
         category: t.category,
         date: t.date,
         description: t.description || '',
@@ -62,31 +77,27 @@ export default function SettingsPage() {
       })), ['id', 'type', 'amount_usd', 'category', 'date', 'description', 'paymentMethodId']);
       downloadCSV(transactionsCSV, 'transactions.csv');
 
-      // 2. Income Categories
       const incomeCategoriesCSV = convertToCSV(incomeCategories.map(cat => ({ category_name: cat })), ['category_name']);
       downloadCSV(incomeCategoriesCSV, 'income_categories.csv');
 
-      // 3. Expense Categories
       const expenseCategoriesCSV = convertToCSV(expenseCategories.map(cat => ({ category_name: cat })), ['category_name']);
       downloadCSV(expenseCategoriesCSV, 'expense_categories.csv');
 
-      // 4. Payment Methods (Balance Accounts)
       const paymentMethodsCSV = convertToCSV(paymentMethods.map(pm => ({
         id: pm.id,
         name: pm.name,
         type: pm.type,
-        initialBalance_usd: pm.initialBalance, // Stored in USD
-        currentBalance_usd: pm.currentBalance  // Stored in USD
+        initialBalance_usd: pm.initialBalance,
+        currentBalance_usd: pm.currentBalance
       })), ['id', 'name', 'type', 'initialBalance_usd', 'currentBalance_usd']);
       downloadCSV(paymentMethodsCSV, 'balance_accounts.csv');
 
-      // 5. Transfers
       const transfersCSV = convertToCSV(transfers.map(tr => ({
         id: tr.id,
         fromPaymentMethodId: tr.fromPaymentMethodId,
         toPaymentMethodId: tr.toPaymentMethodId,
-        amount_usd: tr.amount, // Stored in USD
-        fee_usd: tr.fee,       // Stored in USD
+        amount_usd: tr.amount,
+        fee_usd: tr.fee,
         date: tr.date,
         description: tr.description || ''
       })), ['id', 'fromPaymentMethodId', 'toPaymentMethodId', 'amount_usd', 'fee_usd', 'date', 'description']);
@@ -107,6 +118,120 @@ export default function SettingsPage() {
     }
   };
 
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>, fileType: FileType) => {
+    if (event.target.files && event.target.files[0]) {
+      setFilesToImport(prev => ({ ...prev, [fileType]: event.target.files![0] }));
+    } else {
+      setFilesToImport(prev => {
+        const newState = {...prev};
+        delete newState[fileType];
+        return newState;
+      });
+    }
+  };
+
+  const handleImportConfirmed = async () => {
+    setIsImportConfirmOpen(false);
+    let importSuccess = true;
+    let errors: string[] = [];
+
+    toast({ title: "Importing Data...", description: "Please wait while your data is being imported and replaced." });
+
+    try {
+      // Order of import: Categories, Balance Accounts, Transactions, Transfers
+      if (filesToImport.incomeCategories && filesToImport.expenseCategories) {
+        const incomeText = await filesToImport.incomeCategories.text();
+        const expenseText = await filesToImport.expenseCategories.text();
+        const parsedIncome = (await parseCSVToObjects(incomeText)).map(obj => String(obj.category_name));
+        const parsedExpense = (await parseCSVToObjects(expenseText)).map(obj => String(obj.category_name));
+        replaceAllCategories(parsedIncome, parsedExpense);
+      } else if (filesToImport.incomeCategories || filesToImport.expenseCategories) {
+        errors.push("Both income and expense category files must be provided for category import.");
+        importSuccess = false;
+      }
+      
+      if (filesToImport.balanceAccounts && importSuccess) {
+        const text = await filesToImport.balanceAccounts.text();
+        const parsed = await parseCSVToObjects(text);
+        const typedMethods: PaymentMethod[] = parsed.map(obj => ({
+          id: String(obj.id),
+          name: String(obj.name),
+          type: obj.type as PaymentMethod['type'],
+          initialBalance: parseFloat(obj.initialBalance_usd) || 0,
+          currentBalance: parseFloat(obj.currentBalance_usd) || 0,
+        }));
+        replaceAllPaymentMethods(typedMethods);
+      }
+
+      if (filesToImport.transactions && importSuccess) {
+        const text = await filesToImport.transactions.text();
+        const parsed = await parseCSVToObjects(text);
+        const typedTransactions: Transaction[] = parsed.map(obj => ({
+          id: String(obj.id),
+          type: obj.type as Transaction['type'],
+          amount: parseFloat(obj.amount_usd) || 0,
+          category: String(obj.category),
+          date: String(obj.date), // Assuming YYYY-MM-DD
+          description: obj.description ? String(obj.description) : undefined,
+          paymentMethodId: String(obj.paymentMethodId),
+        }));
+        replaceAllTransactions(typedTransactions);
+        // IMPORTANT: After replacing transactions, balances of payment methods are NOT automatically recalculated by this basic import.
+        // A full import would need to iterate through all imported transactions and update balances.
+        // This is a known limitation of this current implementation.
+        toast({ title: "Manual Balance Recalculation Needed", description: "Transactions imported. Balance account current balances were not automatically updated and may be incorrect. Future imports may improve this.", variant: "default", duration: 10000 });
+      }
+      
+      if (filesToImport.transfers && importSuccess) {
+        const text = await filesToImport.transfers.text();
+        const parsed = await parseCSVToObjects(text);
+        const typedTransfers: Transfer[] = parsed.map(obj => ({
+          id: String(obj.id),
+          fromPaymentMethodId: String(obj.fromPaymentMethodId),
+          toPaymentMethodId: String(obj.toPaymentMethodId),
+          amount: parseFloat(obj.amount_usd) || 0,
+          fee: parseFloat(obj.fee_usd) || 0,
+          date: String(obj.date), // Assuming YYYY-MM-DD
+          description: obj.description ? String(obj.description) : undefined,
+        }));
+        replaceAllTransfers(typedTransfers);
+      }
+
+    } catch (error: any) {
+      console.error("Error during import:", error);
+      errors.push(`Import failed: ${error.message || "Unknown error"}`);
+      importSuccess = false;
+    }
+
+    if (importSuccess && errors.length === 0) {
+      toast({
+        title: "Import Successful",
+        description: "Selected data has been imported and replaced.",
+      });
+    } else {
+      toast({
+        title: "Import Issues",
+        description: `Some parts of the import may have failed. Errors: ${errors.join(', ')}`,
+        variant: "destructive",
+      });
+    }
+    setFilesToImport({}); // Clear selected files
+     // Clear file input elements visually
+    (document.getElementById('import-transactions-file') as HTMLInputElement).value = '';
+    (document.getElementById('import-income-categories-file') as HTMLInputElement).value = '';
+    (document.getElementById('import-expense-categories-file') as HTMLInputElement).value = '';
+    (document.getElementById('import-balance-accounts-file') as HTMLInputElement).value = '';
+    (document.getElementById('import-transfers-file') as HTMLInputElement).value = '';
+  };
+
+  const fileInputFields: { label: string; fileType: FileType; id: string }[] = [
+    { label: "Transactions (transactions.csv)", fileType: "transactions", id: "import-transactions-file" },
+    { label: "Income Categories (income_categories.csv)", fileType: "incomeCategories", id: "import-income-categories-file" },
+    { label: "Expense Categories (expense_categories.csv)", fileType: "expenseCategories", id: "import-expense-categories-file" },
+    { label: "Balance Accounts (balance_accounts.csv)", fileType: "balanceAccounts", id: "import-balance-accounts-file" },
+    { label: "Transfers (transfers.csv)", fileType: "transfers", id: "import-transfers-file" },
+  ];
+
 
   return (
     <div className="container mx-auto py-8 space-y-8">
@@ -115,21 +240,19 @@ export default function SettingsPage() {
       <Card className="shadow-lg">
         <CardHeader>
           <CardTitle className="text-xl">Preferences</CardTitle>
-          <CardDescription>Manage your application preferences and settings.</CardDescription>
+          <CardDescription>Manage your application preferences.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           <div>
             <h3 className="text-lg font-medium text-foreground mb-3">Currency Settings</h3>
             <div className="space-y-4">
-              {/* Default Currency Selector */}
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 p-4 border rounded-lg">
                 <div>
                   <Label htmlFor="default-currency-select" className="text-base font-medium">
                     Default Currency
                   </Label>
                   <p className="text-xs text-muted-foreground mt-1">
-                    Choose the default currency for displaying amounts.
-                    Stored values are always in USD.
+                    Choose the default currency for displaying amounts. Stored values are in USD.
                   </p>
                 </div>
                 <Select value={defaultCurrencyCode} onValueChange={updateDefaultCurrencyCode}>
@@ -146,15 +269,13 @@ export default function SettingsPage() {
                 </Select>
               </div>
              
-              {/* Conversion Rates Inputs */}
               <div className="pt-4">
                 <Label className="text-base font-medium block mb-2">
-                  Conversion Rates (for display purposes)
+                  Conversion Rates (against 1 USD)
                 </Label>
                 <p className="text-xs text-muted-foreground mb-3 px-1">
                   Define how many units of each currency are equivalent to 1 US Dollar.
                   These rates are used to display values in your selected default currency.
-                  All data is stored in USD.
                 </p>
                 <div className="grid gap-4 md:grid-cols-2">
                   {popularCurrencies.filter(c => c.code !== 'USD').map(currency => (
@@ -178,40 +299,104 @@ export default function SettingsPage() {
                     </div>
                   ))}
                   {popularCurrencies.filter(c => c.code !== 'USD').length === 0 && (
-                    <p className="text-sm text-muted-foreground px-1 md:col-span-2">No other popular currencies configured for conversion rates.</p>
+                     <p className="text-sm text-muted-foreground px-1 md:col-span-2">No other popular currencies configured for conversion rates.</p>
                   )}
                 </div>
               </div>
             </div>
           </div>
+        </CardContent>
+      </Card>
           
+      <Card className="shadow-lg">
+        <CardHeader>
+          <CardTitle className="text-xl">Data Management</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="p-4 border rounded-lg">
+            <Label className="text-base font-medium">
+              Export Data
+            </Label>
+            <p className="text-xs text-muted-foreground mt-1">
+              Export your financial data to individual CSV files. Monetary values are in USD.
+            </p>
+            <Button variant="outline" className="mt-3" onClick={handleExportData}>Export All Data</Button>
+          </div>
+
           <Separator />
 
-          <div>
-            <h3 className="text-lg font-medium text-foreground mb-3">Data Management</h3>
-            <div className="space-y-4">
-              <div className="p-4 border rounded-lg">
-                <Label className="text-base font-medium">
-                  Export Data
-                </Label>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Export your financial data (transactions, categories, balance accounts, transfers) to individual CSV files. All monetary values will be in USD.
-                </p>
-                <Button variant="outline" className="mt-2" onClick={handleExportData}>Export Data</Button>
-              </div>
-              <div className="p-4 border rounded-lg bg-destructive/5 border-destructive/20">
-                <Label className="text-base font-medium text-destructive">
-                  Delete All Data
-                </Label>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Permanently delete all your financial data from this application. This action cannot be undone.
-                </p>
-                <Button variant="destructive" className="mt-2" disabled>Delete All Data (Coming Soon)</Button>
-              </div>
+          <div className="p-4 border rounded-lg border-destructive/50">
+            <Label className="text-base font-medium text-destructive">
+              Import Data from CSV
+            </Label>
+            <p className="text-xs text-destructive/90 mt-1 font-semibold">
+              WARNING: Importing data will permanently delete ALL existing application data
+              (transactions, categories, balance accounts, transfers) and replace it with the
+              data from your CSV files. This action cannot be undone.
+            </p>
+            <p className="text-xs text-muted-foreground mt-1">
+              Ensure your CSV files match the format of the exported files. All monetary values in CSVs (e.g., amount_usd) must be in USD.
+            </p>
+            <div className="space-y-3 mt-4">
+              {fileInputFields.map(field => (
+                <div key={field.fileType}>
+                  <Label htmlFor={field.id} className="text-sm font-medium">{field.label}</Label>
+                  <Input
+                    id={field.id}
+                    type="file"
+                    accept=".csv"
+                    onChange={(e) => handleFileChange(e, field.fileType)}
+                    className="mt-1"
+                  />
+                </div>
+              ))}
             </div>
+            <Button 
+              variant="destructive" 
+              className="mt-4" 
+              onClick={() => setIsImportConfirmOpen(true)}
+              disabled={Object.keys(filesToImport).length === 0}
+            >
+              Import Data & Replace All
+            </Button>
+          </div>
+
+          <Separator />
+          
+          <div className="p-4 border rounded-lg bg-destructive/5 border-destructive/20">
+            <Label className="text-base font-medium text-destructive">
+              Delete All Data
+            </Label>
+            <p className="text-xs text-muted-foreground mt-1">
+              Permanently delete all your financial data from this application. This action cannot be undone.
+            </p>
+            <Button variant="destructive" className="mt-3" disabled>Delete All Data (Coming Soon)</Button>
           </div>
         </CardContent>
       </Card>
+
+      <AlertDialog open={isImportConfirmOpen} onOpenChange={setIsImportConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirm Data Import & Replacement</AlertDialogTitle>
+            <AlertDialogDescription className="text-destructive font-semibold">
+              You are about to PERMANENTLY DELETE ALL existing application data and replace it
+              with data from the selected CSV files. This action CANNOT BE UNDONE.
+              <br /><br />
+              Are you absolutely sure you want to proceed?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleImportConfirmed}
+              className="bg-destructive hover:bg-destructive/90"
+            >
+              Yes, Delete All Data and Import
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

@@ -7,7 +7,7 @@ import useLocalStorage from '@/hooks/use-local-storage';
 import { LOCAL_STORAGE_KEYS } from '@/lib/constants';
 import { formatISO, startOfDay, endOfDay } from 'date-fns';
 import { usePaymentMethods } from './payment-method-provider';
-import { useCurrency } from './currency-provider'; // Import useCurrency
+import { useCurrency } from './currency-provider'; 
 
 interface TransactionsContextType {
   transactions: Transaction[]; 
@@ -15,12 +15,12 @@ interface TransactionsContextType {
   editTransaction: (id: string, updatedTransactionDataInSelectedCurrency: Omit<Transaction, 'id'>) => void;
   deleteTransaction: (id: string) => void;
   getFilteredTransactions: (filters: { type?: TransactionType; startDate?: Date; endDate?: Date, category?: string, paymentMethodId?: string }) => Transaction[];
+  replaceAllTransactions: (newTransactions: Transaction[]) => void;
 }
 
 const TransactionsContext = createContext<TransactionsContextType | undefined>(undefined);
 
 export const TransactionsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  // Transactions stored here will have their 'amount' in USD
   const [transactions, setTransactions] = useLocalStorage<Transaction[]>(LOCAL_STORAGE_KEYS.TRANSACTIONS, []);
   const { adjustPaymentMethodBalance } = usePaymentMethods(); 
   const { convertToUSD, selectedCurrency } = useCurrency();
@@ -31,7 +31,7 @@ export const TransactionsProvider: React.FC<{ children: React.ReactNode }> = ({ 
     const newTransaction: Transaction = {
       ...transactionDataInSelectedCurrency,
       id: crypto.randomUUID(),
-      amount: amountInUSD, // Store amount in USD
+      amount: amountInUSD, 
       date: formatISO(new Date(transactionDataInSelectedCurrency.date), { representation: 'date' }),
     };
     setTransactions(prev => [...prev, newTransaction].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
@@ -39,7 +39,7 @@ export const TransactionsProvider: React.FC<{ children: React.ReactNode }> = ({ 
     if (newTransaction.paymentMethodId) {
       adjustPaymentMethodBalance(
         newTransaction.paymentMethodId, 
-        newTransaction.amount, // This is already in USD
+        newTransaction.amount, 
         newTransaction.type === 'income' ? 'add' : 'subtract'
       );
     }
@@ -52,11 +52,10 @@ export const TransactionsProvider: React.FC<{ children: React.ReactNode }> = ({ 
       return;
     }
 
-    // Original transaction amount is already in USD
     if (originalTransaction.paymentMethodId) {
       adjustPaymentMethodBalance(
         originalTransaction.paymentMethodId,
-        originalTransaction.amount, // USD
+        originalTransaction.amount, 
         originalTransaction.type === 'income' ? 'subtract' : 'add' 
       );
     }
@@ -66,14 +65,14 @@ export const TransactionsProvider: React.FC<{ children: React.ReactNode }> = ({ 
     const fullyUpdatedTransaction: Transaction = {
       id,
       ...updatedTransactionDataInSelectedCurrency,
-      amount: updatedAmountInUSD, // Store in USD
+      amount: updatedAmountInUSD, 
       date: formatISO(new Date(updatedTransactionDataInSelectedCurrency.date), { representation: 'date' }),
     };
 
     if (fullyUpdatedTransaction.paymentMethodId) {
       adjustPaymentMethodBalance(
         fullyUpdatedTransaction.paymentMethodId,
-        fullyUpdatedTransaction.amount, // USD
+        fullyUpdatedTransaction.amount, 
         fullyUpdatedTransaction.type === 'income' ? 'add' : 'subtract'
       );
     }
@@ -91,14 +90,13 @@ export const TransactionsProvider: React.FC<{ children: React.ReactNode }> = ({ 
       if (transactionToDelete.paymentMethodId) {
         adjustPaymentMethodBalance(
           transactionToDelete.paymentMethodId,
-          transactionToDelete.amount, // USD
+          transactionToDelete.amount, 
           transactionToDelete.type === 'income' ? 'subtract' : 'add' 
         );
       }
     }
   }, [transactions, setTransactions, adjustPaymentMethodBalance]);
   
-  // Returns transactions with amounts in USD
   const getFilteredTransactions = useCallback((filters: { type?: TransactionType; startDate?: Date; endDate?: Date, category?: string, paymentMethodId?: string }) => {
     return transactions
       .filter(t => {
@@ -130,6 +128,17 @@ export const TransactionsProvider: React.FC<{ children: React.ReactNode }> = ({ 
         return matches;
       });
   }, [transactions]);
+
+  const replaceAllTransactions = useCallback((newTransactions: Transaction[]) => {
+    // Note: This simple replacement does not recalculate payment method balances from the new transactions.
+    // A more robust import would require iterating through new transactions to update balances,
+    // or fully re-initializing payment method balances based on their new initialBalance and these transactions.
+    // For now, it just replaces the transaction list. Balance integrity might be compromised by this simple import.
+    setTransactions(newTransactions.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
+    // A proper import should also update all payment method balances based on the new transaction set.
+    // This is a complex operation deferred for now.
+    console.warn("Transactions replaced. Payment method balances may need manual verification or a more advanced import process to be accurate.");
+  }, [setTransactions]);
   
   const contextValue = useMemo(() => ({
     transactions, 
@@ -137,7 +146,8 @@ export const TransactionsProvider: React.FC<{ children: React.ReactNode }> = ({ 
     editTransaction,
     deleteTransaction,
     getFilteredTransactions,
-  }), [transactions, addTransaction, editTransaction, deleteTransaction, getFilteredTransactions]);
+    replaceAllTransactions,
+  }), [transactions, addTransaction, editTransaction, deleteTransaction, getFilteredTransactions, replaceAllTransactions]);
 
   return <TransactionsContext.Provider value={contextValue}>{children}</TransactionsContext.Provider>;
 };

@@ -15,6 +15,7 @@ interface CategoryContextType {
   renameExpenseCategory: (oldName: string, newName: string) => boolean;
   deleteIncomeCategory: (categoryName: string) => void;
   deleteExpenseCategory: (categoryName: string) => void;
+  replaceAllCategories: (newIncome: string[], newExpense: string[]) => void;
 }
 
 const CategoryContext = createContext<CategoryContextType | undefined>(undefined);
@@ -60,9 +61,8 @@ export const CategoryProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return false;
     }
     if (trimmedNewName.toLowerCase() === oldName.toLowerCase()) {
-      // No change, or only case change which we consider the same for uniqueness
       toast({ title: 'Info', description: 'Category name is the same or only differs by case.', variant: 'default' });
-      return false; // Or true if you want to allow case changes to trigger a "success"
+      return false; 
     }
     if (currentCategories.some(c => c.toLowerCase() === trimmedNewName.toLowerCase())) {
       toast({ title: 'Error', description: `Category "${trimmedNewName}" already exists for ${type}.`, variant: 'destructive' });
@@ -72,7 +72,6 @@ export const CategoryProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       prev.map(cat => cat === oldName ? trimmedNewName : cat).sort((a, b) => a.localeCompare(b))
     );
     toast({ title: 'Success', description: `Category "${oldName}" renamed to "${trimmedNewName}" for ${type}.` });
-    // Note: This does not update existing transactions that used the old category name.
     return true;
   }, [toast]);
 
@@ -87,7 +86,6 @@ export const CategoryProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const deleteCategory = useCallback((categoryName: string, setCategories: Function, type: 'income' | 'expense') => {
     setCategories((prev: string[]) => prev.filter(cat => cat !== categoryName));
     toast({ title: 'Success', description: `Category "${categoryName}" deleted for ${type}.` });
-    // Note: This does not update existing transactions that used this category name.
   }, [toast]);
 
   const deleteIncomeCategory = useCallback((categoryName: string) => {
@@ -97,6 +95,12 @@ export const CategoryProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const deleteExpenseCategory = useCallback((categoryName: string) => {
     deleteCategory(categoryName, setExpenseCategories, 'expense');
   }, [setExpenseCategories, deleteCategory]);
+
+  const replaceAllCategories = useCallback((newIncome: string[], newExpense: string[]) => {
+    setIncomeCategories(newIncome.sort((a,b) => a.localeCompare(b)));
+    setExpenseCategories(newExpense.sort((a,b) => a.localeCompare(b)));
+    toast({ title: 'Categories Imported', description: 'Income and expense categories have been replaced.' });
+  }, [setIncomeCategories, setExpenseCategories, toast]);
 
 
   const contextValue = useMemo(() => ({
@@ -108,7 +112,8 @@ export const CategoryProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     renameExpenseCategory,
     deleteIncomeCategory,
     deleteExpenseCategory,
-  }), [incomeCategories, expenseCategories, addIncomeCategory, addExpenseCategory, renameIncomeCategory, renameExpenseCategory, deleteIncomeCategory, deleteExpenseCategory]);
+    replaceAllCategories,
+  }), [incomeCategories, expenseCategories, addIncomeCategory, addExpenseCategory, renameIncomeCategory, renameExpenseCategory, deleteIncomeCategory, deleteExpenseCategory, replaceAllCategories]);
 
   return <CategoryContext.Provider value={contextValue}>{children}</CategoryContext.Provider>;
 };
