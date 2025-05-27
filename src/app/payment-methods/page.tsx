@@ -137,14 +137,14 @@ export default function PaymentMethodsPage() {
     return (
       <div className="container mx-auto py-8 space-y-8">
         <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
-          <h1 className="text-3xl font-bold text-foreground">Payment Methods</h1>
+          <h1 className="text-3xl font-bold text-foreground">Balance Accounts</h1>
           <Button disabled>
-            <PlusCircle className="mr-2 h-5 w-5" /> Add Payment Method
+            <PlusCircle className="mr-2 h-5 w-5" /> Add Balance Account
           </Button>
         </div>
-        <Card className="shadow-lg text-center">
+        <Card className="shadow-lg">
           <CardHeader>
-            <CardTitle>Loading Payment Methods...</CardTitle>
+            <CardTitle className="text-center">Loading Balance Accounts...</CardTitle>
           </CardHeader>
           <CardContent>
             <Wallet className="mx-auto mt-4 h-16 w-16 text-muted-foreground/50" />
@@ -157,18 +157,18 @@ export default function PaymentMethodsPage() {
   return (
     <div className="container mx-auto py-8 space-y-8">
       <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
-        <h1 className="text-3xl font-bold text-foreground">Payment Methods</h1>
+        <h1 className="text-3xl font-bold text-foreground">Balance Accounts</h1>
         <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
           <DialogTrigger asChild>
             <Button>
-              <PlusCircle className="mr-2 h-5 w-5" /> Add Payment Method
+              <PlusCircle className="mr-2 h-5 w-5" /> Add Balance Account
             </Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Add New Payment Method</DialogTitle>
+              <DialogTitle>Add New Balance Account</DialogTitle>
               <DialogDescription>
-                Enter the details for your new payment method. Initial balance will be in {selectedCurrency.code}.
+                Enter the details for your new balance account. Initial balance will be in {selectedCurrency.code}.
               </DialogDescription>
             </DialogHeader>
             <Form {...form}>
@@ -217,7 +217,7 @@ export default function PaymentMethodsPage() {
                 />
                 <DialogFooter>
                   <DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose>
-                  <Button type="submit">Add Method</Button>
+                  <Button type="submit">Add Account</Button>
                 </DialogFooter>
               </form>
             </Form>
@@ -226,12 +226,12 @@ export default function PaymentMethodsPage() {
       </div>
 
       {paymentMethods.length === 0 ? (
-        <Card className="shadow-lg text-center">
+        <Card className="shadow-lg">
           <CardHeader>
-            <CardTitle>No Payment Methods Yet</CardTitle>
+            <CardTitle className="text-center">No Balance Accounts Yet</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-muted-foreground">Click "Add Payment Method" to get started.</p>
+            <p className="text-muted-foreground text-center">Click "Add Balance Account" to get started.</p>
             <Wallet className="mx-auto mt-4 h-16 w-16 text-muted-foreground/50" />
           </CardContent>
         </Card>
@@ -248,6 +248,7 @@ export default function PaymentMethodsPage() {
                     </CardTitle>
                     <Badge variant="secondary" className="capitalize">{method.type}</Badge>
                   </div>
+                  <CardDescription>Current Balance</CardDescription>
                 </CardHeader>
                 <CardContent className="flex-grow">
                   {/* currentBalance and initialBalance are stored in USD, format them for display */}
@@ -276,11 +277,11 @@ export default function PaymentMethodsPage() {
         </ScrollArea>
       )}
 
-      {/* Edit Payment Method Dialog */}
+      {/* Edit Balance Account Dialog */}
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Edit Payment Method</DialogTitle>
+            <DialogTitle>Edit Balance Account</DialogTitle>
             <DialogDescription>
               Update the name or type for &quot;{editingMethod?.name}&quot;.
               Initial balance is shown in {selectedCurrency.code} and cannot be changed after creation.
@@ -338,14 +339,14 @@ export default function PaymentMethodsPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Delete Payment Method Confirmation Dialog */}
+      {/* Delete Balance Account Confirmation Dialog */}
        <AlertDialog open={!!deletingMethod} onOpenChange={(open) => !open && setDeletingMethod(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
             <AlertDialogDescription>
-              This action will delete the payment method &quot;{deletingMethod?.name}&quot;.
-              This cannot be undone. Existing transactions using this method will remain but will refer to a deleted method.
+              This action will delete the balance account &quot;{deletingMethod?.name}&quot;.
+              This cannot be undone. Existing transactions using this account will remain but will refer to a deleted account.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
