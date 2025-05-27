@@ -1,3 +1,4 @@
+
 "use client";
 import type React from 'react';
 import { useState, useMemo, useEffect } from 'react';
@@ -9,9 +10,10 @@ import { DateRangeFilter } from './_components/date-range-filter';
 import { TransactionsChart } from './_components/transactions-chart';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { startOfToday, startOfWeek, endOfWeek, startOfMonth, endOfMonth, startOfYear, endOfYear } from 'date-fns';
+import { RecentTransactions } from './_components/recent-transactions'; // New import
 
 export default function DashboardPage() {
-  const { getFilteredTransactions } = useTransactions();
+  const { getFilteredTransactions, transactions: allTransactions } = useTransactions(); // Destructure allTransactions
   const [dateFilterOption, setDateFilterOption] = useState<DateFilterOption>('This Month');
   const [currentDate, setCurrentDate] = useState<Date | null>(null);
 
@@ -36,26 +38,33 @@ export default function DashboardPage() {
     }
   }, [dateFilterOption, currentDate]);
 
-  const filteredTransactions = useMemo(() => {
+  const filteredTransactionsForChartAndSummary = useMemo(() => {
     if (!currentDate) return []; // Don't filter until current date is set
     return getFilteredTransactions(dateRange);
   }, [getFilteredTransactions, dateRange, currentDate]);
 
   const totalIncome = useMemo(() => 
-    filteredTransactions
+    filteredTransactionsForChartAndSummary
       .filter(t => t.type === 'income')
       .reduce((sum, t) => sum + t.amount, 0),
-    [filteredTransactions]
+    [filteredTransactionsForChartAndSummary]
   );
 
   const totalExpenses = useMemo(() =>
-    filteredTransactions
+    filteredTransactionsForChartAndSummary
       .filter(t => t.type === 'expense')
       .reduce((sum, t) => sum + t.amount, 0),
-    [filteredTransactions]
+    [filteredTransactionsForChartAndSummary]
   );
 
   const balance = totalIncome - totalExpenses;
+
+  const recentTransactionsToDisplay = useMemo(() => {
+    // Uses allTransactions, sorts them by date, and takes the top 5
+    // Sorting is already handled by the provider, so we just slice
+    return allTransactions.slice(0, 5); 
+  }, [allTransactions]);
+
 
   if (!currentDate) {
     // You can render a loading state or null here
@@ -80,12 +89,14 @@ export default function DashboardPage() {
           <CardTitle className="text-xl">Income vs Expenses ({dateFilterOption})</CardTitle>
         </CardHeader>
         <CardContent>
-          <TransactionsChart transactions={filteredTransactions} dateFilterOption={dateFilterOption} />
+          <TransactionsChart transactions={filteredTransactionsForChartAndSummary} dateFilterOption={dateFilterOption} />
         </CardContent>
       </Card>
       
-      {/* Optionally, display recent transactions or other summaries here */}
+      <div className="space-y-4">
+        <h2 className="text-2xl font-semibold text-foreground">Resumen General</h2>
+        <RecentTransactions transactions={recentTransactionsToDisplay} title="Transacciones Recientes" maxItems={5} />
+      </div>
     </div>
   );
 }
-

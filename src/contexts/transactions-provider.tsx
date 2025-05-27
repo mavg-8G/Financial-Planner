@@ -9,7 +9,7 @@ import { formatISO, startOfDay, endOfDay } from 'date-fns';
 import { usePaymentMethods } from './payment-method-provider'; // Import usePaymentMethods
 
 interface TransactionsContextType {
-  transactions: Transaction[];
+  transactions: Transaction[]; // Exposed for direct access to all transactions
   addTransaction: (transaction: Omit<Transaction, 'id'>) => void;
   editTransaction: (id: string, updatedTransactionData: Omit<Transaction, 'id'>) => void;
   deleteTransaction: (id: string) => void;
@@ -125,7 +125,7 @@ export const TransactionsProvider: React.FC<{ children: React.ReactNode }> = ({ 
   }, [transactions]);
   
   const contextValue = useMemo(() => ({
-    transactions,
+    transactions, // Expose raw transactions
     addTransaction,
     editTransaction,
     deleteTransaction,
