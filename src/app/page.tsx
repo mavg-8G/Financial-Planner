@@ -2,13 +2,13 @@
 "use client";
 import type React from 'react';
 import { useState, useMemo, useEffect } from 'react';
-import { DollarSign, TrendingUp, TrendingDown, Landmark } from 'lucide-react';
+import { DollarSign, TrendingUp, TrendingDown, Landmark, Lightbulb, BarChartBig, Eye } from 'lucide-react';
 import { useTransactions } from '@/contexts/transactions-provider';
 import type { DateFilterOption } from '@/lib/constants';
 import { SummaryCard } from './_components/summary-card';
 import { DateRangeFilter } from './_components/date-range-filter';
 import { TransactionsChart } from './_components/transactions-chart'; // Transactions passed to chart are in USD
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { startOfToday, startOfWeek, endOfWeek, startOfMonth, endOfMonth, startOfYear, endOfYear } from 'date-fns';
 import { RecentTransactions } from './_components/recent-transactions'; // Receives transactions with amounts in USD
@@ -87,9 +87,10 @@ export default function DashboardPage() {
       </div>
 
       <Tabs defaultValue="charts" className="w-full">
-        <TabsList className="grid w-full grid-cols-2 mb-6 sm:w-auto sm:inline-flex">
+        <TabsList className="grid w-full grid-cols-2 md:grid-cols-3 mb-6 sm:w-auto sm:inline-flex">
           <TabsTrigger value="charts">Gráficas</TabsTrigger>
           <TabsTrigger value="summary">Resumen General</TabsTrigger>
+          <TabsTrigger value="analysis">Análisis</TabsTrigger>
         </TabsList>
         
         <TabsContent value="charts">
@@ -109,6 +110,61 @@ export default function DashboardPage() {
             <h2 className="text-2xl font-semibold text-foreground sr-only sm:not-sr-only">Resumen General</h2>
             {/* RecentTransactions receives transactions with amounts in USD */}
             <RecentTransactions transactions={recentTransactionsToDisplay} title="Transacciones Recientes" maxItems={5} />
+          </div>
+        </TabsContent>
+
+        <TabsContent value="analysis">
+          <div className="space-y-6">
+            <Card className="shadow-lg">
+              <CardHeader>
+                <CardTitle className="text-xl flex items-center">
+                  <Eye className="h-5 w-5 mr-2 text-primary" />
+                  Detección de patrones de gasto
+                </CardTitle>
+                <CardDescription>
+                  Analiza tus hábitos de gasto para identificar tendencias y áreas de mejora.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <p className="text-muted-foreground">
+                  (Contenido de análisis de patrones de gasto próximamente)
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card className="shadow-lg">
+              <CardHeader>
+                <CardTitle className="text-xl flex items-center">
+                  <Lightbulb className="h-5 w-5 mr-2 text-yellow-500" />
+                  Recomendaciones para ahorrar
+                </CardTitle>
+                <CardDescription>
+                  Obtén sugerencias personalizadas para optimizar tus finanzas y alcanzar tus metas de ahorro.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <p className="text-muted-foreground">
+                  (Recomendaciones de ahorro personalizadas próximamente)
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card className="shadow-lg">
+              <CardHeader>
+                <CardTitle className="text-xl flex items-center">
+                  <BarChartBig className="h-5 w-5 mr-2 text-green-500" />
+                  Previsión financiera
+                </CardTitle>
+                <CardDescription>
+                  Proyecta tu saldo futuro basándose en tu historial de transacciones y patrones.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <p className="text-muted-foreground">
+                  (Predicción de saldo futuro próximamente)
+                </p>
+              </CardContent>
+            </Card>
           </div>
         </TabsContent>
       </Tabs>
