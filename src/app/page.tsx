@@ -9,16 +9,17 @@ import { SummaryCard } from './_components/summary-card';
 import { DateRangeFilter } from './_components/date-range-filter';
 import { TransactionsChart } from './_components/transactions-chart';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"; // Added Tabs imports
 import { startOfToday, startOfWeek, endOfWeek, startOfMonth, endOfMonth, startOfYear, endOfYear } from 'date-fns';
-import { RecentTransactions } from './_components/recent-transactions'; // New import
+import { RecentTransactions } from './_components/recent-transactions';
 
 export default function DashboardPage() {
-  const { getFilteredTransactions, transactions: allTransactions } = useTransactions(); // Destructure allTransactions
+  const { getFilteredTransactions, transactions: allTransactions } = useTransactions();
   const [dateFilterOption, setDateFilterOption] = useState<DateFilterOption>('This Month');
   const [currentDate, setCurrentDate] = useState<Date | null>(null);
 
   useEffect(() => {
-    setCurrentDate(new Date()); // Set current date on client-side to avoid hydration mismatch
+    setCurrentDate(new Date());
   }, []);
 
   const dateRange = useMemo(() => {
@@ -39,7 +40,7 @@ export default function DashboardPage() {
   }, [dateFilterOption, currentDate]);
 
   const filteredTransactionsForChartAndSummary = useMemo(() => {
-    if (!currentDate) return []; // Don't filter until current date is set
+    if (!currentDate) return [];
     return getFilteredTransactions(dateRange);
   }, [getFilteredTransactions, dateRange, currentDate]);
 
@@ -60,14 +61,11 @@ export default function DashboardPage() {
   const balance = totalIncome - totalExpenses;
 
   const recentTransactionsToDisplay = useMemo(() => {
-    // Uses allTransactions, sorts them by date, and takes the top 5
-    // Sorting is already handled by the provider, so we just slice
     return allTransactions.slice(0, 5); 
   }, [allTransactions]);
 
 
   if (!currentDate) {
-    // You can render a loading state or null here
     return <div className="flex items-center justify-center h-full"><p>Loading dashboard...</p></div>;
   }
 
@@ -84,19 +82,31 @@ export default function DashboardPage() {
         <SummaryCard title="Balance" value={balance} icon={<Landmark className="h-5 w-5 text-primary" />} valueClassName={balance >= 0 ? "text-blue-600 dark:text-blue-400" : "text-red-600 dark:text-red-400"}/>
       </div>
 
-      <Card className="shadow-lg">
-        <CardHeader>
-          <CardTitle className="text-xl">Income vs Expenses ({dateFilterOption})</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <TransactionsChart transactions={filteredTransactionsForChartAndSummary} dateFilterOption={dateFilterOption} />
-        </CardContent>
-      </Card>
+      <Tabs defaultValue="charts" className="w-full">
+        <TabsList className="grid w-full grid-cols-2 mb-6 sm:w-auto sm:inline-flex">
+          <TabsTrigger value="charts">Gráficas</TabsTrigger>
+          <TabsTrigger value="summary">Resumen General</TabsTrigger>
+        </TabsList>
+        
+        <TabsContent value="charts">
+          <Card className="shadow-lg">
+            <CardHeader>
+              <CardTitle className="text-xl">Ingresos vs Egresos ({dateFilterOption})</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <TransactionsChart transactions={filteredTransactionsForChartAndSummary} dateFilterOption={dateFilterOption} />
+            </CardContent>
+          </Card>
+        </TabsContent>
+        
+        <TabsContent value="summary">
+          <div className="space-y-4">
+            <h2 className="text-2xl font-semibold text-foreground sr-only sm:not-sr-only">Resumen General</h2> {/* Hide on mobile if redundant with tab title */}
+            <RecentTransactions transactions={recentTransactionsToDisplay} title="Transacciones Recientes" maxItems={5} />
+          </div>
+        </TabsContent>
+      </Tabs>
       
-      <div className="space-y-4">
-        <h2 className="text-2xl font-semibold text-foreground">Resumen General</h2>
-        <RecentTransactions transactions={recentTransactionsToDisplay} title="Transacciones Recientes" maxItems={5} />
-      </div>
     </div>
   );
 }
