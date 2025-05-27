@@ -98,7 +98,7 @@ export default function SettingsPage() {
                           placeholder="Enter rate"
                           value={conversionRates[currency.code] ?? ''}
                           onChange={(e) => handleRateChange(currency.code, e.target.value)}
-                          className="w-full sm:w-[150px] text-right bg-background"
+                          className="w-full sm:w-[120px] text-right bg-background"
                         />
                         <span className="font-medium text-foreground">{currency.code} ({currency.symbol})</span>
                       </div>
