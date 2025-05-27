@@ -17,7 +17,7 @@ export const navItems = [
   { href: '/expenses', label: 'Expenses', icon: TrendingDown },
   { href: '/transfers', label: 'Transfers', icon: ArrowRightLeft },
   { href: '/categories', label: 'Categories', icon: Tags },
-  { href: '/payment-methods', label: 'Payment Methods', icon: Wallet },
+  { href: '/accounts', label: 'Accounts', icon: Wallet },
   // { href: '/settings', label: 'Settings', icon: Settings }, // Removed Settings from main nav
 ];
 
