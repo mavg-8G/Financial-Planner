@@ -1,5 +1,5 @@
 
-import type { PaymentMethod } from '@/lib/types';
+import type { PaymentMethod, Currency } from '@/lib/types';
 
 export const LOCAL_STORAGE_KEYS = {
   TRANSACTIONS: 'fiscalFlowTransactions',
@@ -8,7 +8,8 @@ export const LOCAL_STORAGE_KEYS = {
   EXPENSE_CATEGORIES: 'fiscalFlowExpenseCategories',
   PAYMENT_METHODS: 'fiscalFlowPaymentMethods',
   TRANSFERS: 'fiscalFlowTransfers',
-  DEFAULT_CURRENCY: 'fiscalFlowDefaultCurrency', // Added key for default currency
+  DEFAULT_CURRENCY: 'fiscalFlowDefaultCurrency',
+  CONVERSION_RATES: 'fiscalFlowConversionRates',
 };
 
 export const DEFAULT_INCOME_CATEGORIES = ['Salary', 'Freelance', 'Investment', 'Gift', 'Internal Transfer In', 'Other'] as const;
@@ -26,25 +27,39 @@ export type PaymentMethodType = typeof PAYMENT_METHOD_TYPES[number];
 
 export const DEFAULT_PAYMENT_METHODS: PaymentMethod[] = [
   {
-    id: 'c7b5c6e0-03c7-4ba3-9d8c-2f0792a7a520', // Example UUID
+    id: 'c7b5c6e0-03c7-4ba3-9d8c-2f0792a7a520',
     name: 'Cash',
     type: 'Cash',
     initialBalance: 500,
     currentBalance: 500,
   },
   {
-    id: 'a2f8e4d1-5e9c-4b7a-8d0f-3c1e9a0b7d5e', // Example UUID
+    id: 'a2f8e4d1-5e9c-4b7a-8d0f-3c1e9a0b7d5e',
     name: 'Bank Account #1',
     type: 'Bank Account',
     initialBalance: 2500,
     currentBalance: 2500,
   },
   {
-    id: 'f3d9c1a0-7b6e-4c5d-8e9f-2a1b0c8d7e4f', // Example UUID
+    id: 'f3d9c1a0-7b6e-4c5d-8e9f-2a1b0c8d7e4f',
     name: 'Credit Card Mastercard',
     type: 'Credit Card',
-    initialBalance: -200, // Example of a debt
+    initialBalance: -200,
     currentBalance: -200,
   },
 ] as const;
 
+export const popularCurrencies: ReadonlyArray<Currency> = [
+  { code: 'USD', name: 'US Dollar', symbol: '$' },
+  { code: 'EUR', name: 'Euro', symbol: '€' },
+  { code: 'JPY', name: 'Japanese Yen', symbol: '¥' },
+  { code: 'GBP', name: 'British Pound', symbol: '£' },
+  { code: 'AUD', name: 'Australian Dollar', symbol: 'A$' },
+  { code: 'CAD', name: 'Canadian Dollar', symbol: 'CA$' },
+  { code: 'CHF', name: 'Swiss Franc', symbol: 'CHF' },
+  { code: 'CNY', name: 'Chinese Yuan', symbol: 'CN¥' },
+  { code: 'INR', name: 'Indian Rupee', symbol: '₹' },
+  { code: 'BRL', name: 'Brazilian Real', symbol: 'R$' },
+] as const;
+
+export type PopularCurrency = typeof popularCurrencies[number];

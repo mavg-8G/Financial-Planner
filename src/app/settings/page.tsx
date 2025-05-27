@@ -1,8 +1,9 @@
 
 "use client";
-import React from 'react'; // Removed useState, will use useLocalStorage
+import type React from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import {
   Select,
@@ -12,24 +13,26 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from '@/components/ui/button';
-import useLocalStorage from '@/hooks/use-local-storage'; // Import useLocalStorage
-import { LOCAL_STORAGE_KEYS } from '@/lib/constants'; // Import LOCAL_STORAGE_KEYS
-
-const popularCurrencies = [
-  { code: 'USD', name: 'US Dollar' },
-  { code: 'EUR', name: 'Euro' },
-  { code: 'GBP', name: 'British Pound' },
-  { code: 'JPY', name: 'Japanese Yen' },
-  { code: 'CAD', name: 'Canadian Dollar' },
-  { code: 'AUD', name: 'Australian Dollar' },
-  { code: 'CHF', name: 'Swiss Franc' },
-];
+import { useCurrency } from '@/contexts/currency-provider';
+import { popularCurrencies } from '@/lib/constants';
 
 export default function SettingsPage() {
-  const [defaultCurrency, setDefaultCurrency] = useLocalStorage<string>(
-    LOCAL_STORAGE_KEYS.DEFAULT_CURRENCY, // Use local storage key
-    'USD' // Default to USD if nothing is stored
-  );
+  const {
+    defaultCurrencyCode,
+    updateDefaultCurrencyCode,
+    conversionRates,
+    updateConversionRate,
+    getSymbol,
+  } = useCurrency();
+
+  const handleRateChange = (code: string, value: string) => {
+    const rate = parseFloat(value);
+    if (!isNaN(rate) && rate > 0) {
+      updateConversionRate(code, rate);
+    } else if (value === '') {
+      updateConversionRate(code, null); // Allow clearing the rate
+    }
+  };
 
   return (
     <div className="container mx-auto py-8 space-y-8">
@@ -42,14 +45,6 @@ export default function SettingsPage() {
         </CardHeader>
         <CardContent className="space-y-6">
           <div>
-            <h3 className="text-lg font-medium text-foreground mb-2">General</h3>
-            {/* Future general settings can go here */}
-            <p className="text-sm text-muted-foreground">No general settings available yet.</p>
-          </div>
-
-          <Separator />
-
-          <div>
             <h3 className="text-lg font-medium text-foreground mb-3">Currency Settings</h3>
             <div className="space-y-4">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 p-4 border rounded-lg">
@@ -58,10 +53,10 @@ export default function SettingsPage() {
                     Default Currency
                   </Label>
                   <p className="text-xs text-muted-foreground mt-1">
-                    Choose the default currency for your financial entries.
+                    Choose the default currency for displaying amounts.
                   </p>
                 </div>
-                <Select value={defaultCurrency} onValueChange={setDefaultCurrency}>
+                <Select value={defaultCurrencyCode} onValueChange={updateDefaultCurrencyCode}>
                   <SelectTrigger id="default-currency-select" className="w-full sm:w-[200px]">
                     <SelectValue placeholder="Select currency" />
                   </SelectTrigger>
@@ -75,8 +70,8 @@ export default function SettingsPage() {
                 </Select>
               </div>
                <p className="text-xs text-muted-foreground mt-1">
-                    Changing the default currency here is currently a UI placeholder.
-                    It does not yet affect calculations or transaction entries. Full multi-currency support is a future enhancement.
+                    Changing the default currency symbol affects display only.
+                    Values are not converted. Conversion rates below are for future reference.
                 </p>
             </div>
           </div>
@@ -108,7 +103,40 @@ export default function SettingsPage() {
             </div>
         </CardContent>
       </Card>
+
+      <Card className="shadow-lg">
+        <CardHeader>
+          <CardTitle className="text-xl">Conversion Rates</CardTitle>
+          <CardDescription>
+            Define conversion rates against 1 USD. These are for reference and future features.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {popularCurrencies.filter(c => c.code !== 'USD').map(currency => (
+            <div key={currency.code} className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3 border rounded-lg">
+              <Label htmlFor={`rate-${currency.code}`} className="text-sm sm:text-base font-medium flex-shrink-0">
+                1 USD = <span className="font-semibold text-primary">{getSymbol('USD')}1.00</span>
+                <span className="mx-1 text-muted-foreground">equals</span>
+              </Label>
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                <Input
+                  id={`rate-${currency.code}`}
+                  type="number"
+                  step="0.0001"
+                  placeholder="Enter rate"
+                  value={conversionRates[currency.code] ?? ''}
+                  onChange={(e) => handleRateChange(currency.code, e.target.value)}
+                  className="w-full sm:w-[150px] text-right"
+                />
+                <span className="font-medium text-foreground">{currency.code} ({currency.symbol})</span>
+              </div>
+            </div>
+          ))}
+          {popularCurrencies.filter(c => c.code !== 'USD').length === 0 && (
+            <p className="text-sm text-muted-foreground">No other popular currencies configured for conversion rates.</p>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }
-

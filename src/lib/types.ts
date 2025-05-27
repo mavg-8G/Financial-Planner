@@ -3,6 +3,12 @@ import type { IncomeCategory, ExpenseCategory, PaymentMethodType } from './const
 
 export type TransactionType = 'income' | 'expense';
 
+export interface Currency {
+  code: string;
+  name: string;
+  symbol: string;
+}
+
 export interface PaymentMethod {
   id: string;
   name: string;
