@@ -2,7 +2,7 @@
 "use client";
 import type React from 'react';
 import { useState, useMemo, useEffect } from 'react';
-import { DollarSign, TrendingUp, TrendingDown, Landmark, Lightbulb, BarChartBig, Eye, ListChecks, Send, Loader2 } from 'lucide-react';
+import { DollarSign, TrendingUp, TrendingDown, Landmark, Lightbulb, BarChartBig, Eye, ListChecks, Send, Loader2, Sparkles, ArrowUpRightSquare } from 'lucide-react';
 import { useTransactions } from '@/contexts/transactions-provider';
 import type { DateFilterOption } from '@/lib/constants';
 import { SummaryCard } from './_components/summary-card';
@@ -14,12 +14,16 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { startOfToday, startOfWeek, endOfWeek, startOfMonth, endOfMonth, startOfYear, endOfYear } from 'date-fns';
 import { RecentTransactions } from './_components/recent-transactions'; // Receives transactions with amounts in USD
 import { analyzeSpendingPatterns, type AnalyzeSpendingPatternsInput, type AnalyzeSpendingPatternsOutput } from '@/ai/flows/analyze-spending-patterns-flow';
+import { generateSavingsRecommendations, type GenerateSavingsRecommendationsInput, type GenerateSavingsRecommendationsOutput } from '@/ai/flows/generate-savings-recommendations-flow';
+import { generateFinancialForecast, type GenerateFinancialForecastInput, type GenerateFinancialForecastOutput } from '@/ai/flows/generate-financial-forecast-flow';
 import type { Transaction } from '@/lib/types';
 import { useCurrency } from '@/contexts/currency-provider';
+import { usePaymentMethods } from '@/contexts/payment-method-provider';
 
 
 export default function DashboardPage() {
   const { getFilteredTransactions, transactions: allTransactions } = useTransactions();
+  const { paymentMethods } = usePaymentMethods();
   const { formatCurrency } = useCurrency();
   const [dateFilterOption, setDateFilterOption] = useState<DateFilterOption>('This Month');
   const [currentDate, setCurrentDate] = useState<Date | null>(null);
@@ -27,6 +31,15 @@ export default function DashboardPage() {
   const [analysisResult, setAnalysisResult] = useState<AnalyzeSpendingPatternsOutput | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
+
+  const [savingsRecommendations, setSavingsRecommendations] = useState<GenerateSavingsRecommendationsOutput | null>(null);
+  const [isGeneratingSavings, setIsGeneratingSavings] = useState(false);
+  const [savingsError, setSavingsError] = useState<string | null>(null);
+
+  const [financialForecast, setFinancialForecast] = useState<GenerateFinancialForecastOutput | null>(null);
+  const [isGeneratingForecast, setIsGeneratingForecast] = useState(false);
+  const [forecastError, setForecastError] = useState<string | null>(null);
+
 
   useEffect(() => {
     setCurrentDate(new Date());
@@ -83,7 +96,6 @@ export default function DashboardPage() {
     setAnalysisResult(null);
 
     try {
-      // Use all transactions for analysis, filtered by the selected date range for relevance
       const expenseTransactionsForAnalysis = filteredTransactionsForChartAndSummary.filter(t => t.type === 'expense');
       
       if (expenseTransactionsForAnalysis.length === 0) {
@@ -115,6 +127,80 @@ export default function DashboardPage() {
       setAnalysisError("Ocurrió un error al analizar los patrones de gasto. Por favor, inténtalo de nuevo.");
     } finally {
       setIsAnalyzing(false);
+    }
+  };
+
+  const handleGenerateSavingsRecommendations = async () => {
+    setIsGeneratingSavings(true);
+    setSavingsError(null);
+    setSavingsRecommendations(null);
+
+    try {
+      const expenseTransactionsForAnalysis = filteredTransactionsForChartAndSummary.filter(t => t.type === 'expense');
+      const totalIncomeForPeriod = totalIncome; // USD, already calculated for the current filter
+
+       if (expenseTransactionsForAnalysis.length === 0 && totalIncomeForPeriod === 0) {
+        setSavingsRecommendations({
+            recommendations: ["No hay datos de ingresos o gastos en el período seleccionado. Agrega transacciones para obtener recomendaciones."]
+        });
+        setIsGeneratingSavings(false);
+        return;
+      }
+      
+      const flowInput: GenerateSavingsRecommendationsInput = {
+        expenseTransactions: expenseTransactionsForAnalysis.map(t => ({
+          category: t.category,
+          amountInUSD: t.amount,
+          date: t.date,
+        })),
+        totalIncomeInUSD: totalIncomeForPeriod,
+      };
+      const result = await generateSavingsRecommendations(flowInput);
+      setSavingsRecommendations(result);
+    } catch (error) {
+      console.error("Error generating savings recommendations:", error);
+      setSavingsError("Ocurrió un error al generar recomendaciones de ahorro. Por favor, inténtalo de nuevo.");
+    } finally {
+      setIsGeneratingSavings(false);
+    }
+  };
+
+  const handleGenerateFinancialForecast = async () => {
+    setIsGeneratingForecast(true);
+    setForecastError(null);
+    setFinancialForecast(null);
+
+    try {
+      // Use filtered transactions (both income and expenses) for the forecast
+      const transactionsForForecast = filteredTransactionsForChartAndSummary; 
+      const currentTotalBalanceInUSD = paymentMethods.reduce((sum, pm) => sum + pm.currentBalance, 0); // USD
+
+      if (transactionsForForecast.length < 3) { // Basic check, flow has more robust check
+         setFinancialForecast({
+            forecastSummary: "Se necesitan más datos de transacciones para una previsión fiable.",
+            keyInsights: ["Añade más transacciones de ingresos y gastos durante un período de tiempo."],
+        });
+        setIsGeneratingForecast(false);
+        return;
+      }
+
+      const flowInput: GenerateFinancialForecastInput = {
+        transactions: transactionsForForecast.map(t => ({
+          type: t.type,
+          amountInUSD: t.amount, // USD
+          date: t.date,
+          category: t.category,
+        })),
+        currentTotalBalanceInUSD: currentTotalBalanceInUSD,
+        // forecastPeriodDays: 30 (default in flow)
+      };
+      const result = await generateFinancialForecast(flowInput);
+      setFinancialForecast(result);
+    } catch (error) {
+      console.error("Error generating financial forecast:", error);
+      setForecastError("Ocurrió un error al generar la previsión financiera. Por favor, inténtalo de nuevo.");
+    } finally {
+      setIsGeneratingForecast(false);
     }
   };
 
@@ -248,34 +334,104 @@ export default function DashboardPage() {
             <Card className="shadow-lg">
               <CardHeader>
                 <CardTitle className="text-xl flex items-center">
-                  <Lightbulb className="h-5 w-5 mr-2 text-yellow-500" />
-                  Recomendaciones para ahorrar
+                  <Sparkles className="h-5 w-5 mr-2 text-yellow-500" />
+                  Recomendaciones para ahorrar ({dateFilterOption})
                 </CardTitle>
                 <CardDescription>
                   Obtén sugerencias personalizadas para optimizar tus finanzas y alcanzar tus metas de ahorro.
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <p className="text-muted-foreground">
-                  (Recomendaciones de ahorro personalizadas próximamente)
-                </p>
+                {!savingsRecommendations && !isGeneratingSavings && !savingsError && (
+                  <Button onClick={handleGenerateSavingsRecommendations} disabled={isGeneratingSavings}>
+                    <Sparkles className="mr-2 h-4 w-4" />
+                    Obtener Recomendaciones ({dateFilterOption})
+                  </Button>
+                )}
+                {isGeneratingSavings && (
+                  <div className="flex items-center justify-center py-4">
+                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                    <p className="ml-2 text-muted-foreground">Generando recomendaciones...</p>
+                  </div>
+                )}
+                {savingsError && (
+                  <div className="text-destructive py-4">
+                    <p>{savingsError}</p>
+                    <Button onClick={handleGenerateSavingsRecommendations} variant="outline" className="mt-2">Reintentar</Button>
+                  </div>
+                )}
+                {savingsRecommendations && !isGeneratingSavings && (
+                  <div className="space-y-3">
+                    <h3 className="font-semibold text-md text-foreground">Sugerencias de Ahorro:</h3>
+                    {savingsRecommendations.recommendations.length > 0 ? (
+                      <ul className="list-disc list-inside space-y-1 pl-1">
+                        {savingsRecommendations.recommendations.map((rec, index) => (
+                          <li key={`rec-${index}`} className="text-sm text-muted-foreground whitespace-pre-wrap">{rec}</li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">No se generaron recomendaciones específicas en este momento.</p>
+                    )}
+                    <Button onClick={handleGenerateSavingsRecommendations} variant="outline" className="mt-4">
+                        <Sparkles className="mr-2 h-4 w-4" />
+                        Volver a Generar ({dateFilterOption})
+                    </Button>
+                  </div>
+                )}
               </CardContent>
             </Card>
 
             <Card className="shadow-lg">
               <CardHeader>
                 <CardTitle className="text-xl flex items-center">
-                  <BarChartBig className="h-5 w-5 mr-2 text-green-500" />
-                  Previsión financiera
+                  <ArrowUpRightSquare className="h-5 w-5 mr-2 text-green-500" />
+                  Previsión financiera ({dateFilterOption})
                 </CardTitle>
                 <CardDescription>
                   Proyecta tu saldo futuro basándose en tu historial de transacciones y patrones.
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <p className="text-muted-foreground">
-                  (Predicción de saldo futuro próximamente)
-                </p>
+                {!financialForecast && !isGeneratingForecast && !forecastError && (
+                  <Button onClick={handleGenerateFinancialForecast} disabled={isGeneratingForecast}>
+                    <ArrowUpRightSquare className="mr-2 h-4 w-4" />
+                    Generar Previsión ({dateFilterOption})
+                  </Button>
+                )}
+                {isGeneratingForecast && (
+                  <div className="flex items-center justify-center py-4">
+                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                    <p className="ml-2 text-muted-foreground">Generando previsión...</p>
+                  </div>
+                )}
+                {forecastError && (
+                  <div className="text-destructive py-4">
+                    <p>{forecastError}</p>
+                    <Button onClick={handleGenerateFinancialForecast} variant="outline" className="mt-2">Reintentar</Button>
+                  </div>
+                )}
+                {financialForecast && !isGeneratingForecast && (
+                  <div className="space-y-4">
+                    <div>
+                      <h3 className="font-semibold text-md text-foreground mb-1">Resumen de la Previsión:</h3>
+                      <p className="text-sm text-muted-foreground whitespace-pre-wrap">{financialForecast.forecastSummary}</p>
+                    </div>
+                    {financialForecast.keyInsights.length > 0 && (
+                      <div>
+                        <h3 className="font-semibold text-md text-foreground mb-2 flex items-center"><Lightbulb className="mr-2 h-5 w-5 text-yellow-500" />Observaciones Clave:</h3>
+                        <ul className="list-disc list-inside space-y-1 pl-1">
+                          {financialForecast.keyInsights.map((insight, index) => (
+                            <li key={`insight-forecast-${index}`} className="text-sm text-muted-foreground whitespace-pre-wrap">{insight}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    <Button onClick={handleGenerateFinancialForecast} variant="outline" className="mt-4">
+                        <ArrowUpRightSquare className="mr-2 h-4 w-4" />
+                        Volver a Generar ({dateFilterOption})
+                    </Button>
+                  </div>
+                )}
               </CardContent>
             </Card>
           </div>
