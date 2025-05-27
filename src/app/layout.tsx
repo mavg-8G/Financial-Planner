@@ -17,11 +17,21 @@ import {
   SidebarInset,
   SidebarTrigger,
 } from '@/components/ui/sidebar';
-import { SheetTitle } from '@/components/ui/sheet'; // Added import for SheetTitle
+import { SheetTitle } from '@/components/ui/sheet';
 import { AppLogo } from './_components/app-logo';
 import { MainNavigation } from './_components/main-navigation';
 import { DesktopHeaderNavigation } from './_components/desktop-header-navigation';
 import { ThemeSwitcher } from './_components/theme-switcher';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { UserCircle } from 'lucide-react';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -71,6 +81,22 @@ export default function RootLayout({
                         </div>
                         <div className="flex items-center gap-x-2">
                           <ThemeSwitcher />
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon" className="rounded-full">
+                                <UserCircle className="h-6 w-6" />
+                                <span className="sr-only">User menu</span>
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuLabel>My Account</DropdownMenuLabel>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem disabled>Settings</DropdownMenuItem>
+                              <DropdownMenuItem disabled>Support</DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem disabled>Log out</DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                           <SidebarTrigger className="md:hidden" />
                         </div>
                       </header>
