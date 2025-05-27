@@ -2,7 +2,7 @@
 "use client";
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, TrendingUp, TrendingDown, Settings, Tags, Wallet } from 'lucide-react'; // Added Tags, Wallet
+import { LayoutDashboard, TrendingUp, TrendingDown, Settings, Tags, Wallet } from 'lucide-react';
 import {
   SidebarMenu,
   SidebarMenuItem,
@@ -10,12 +10,13 @@ import {
 } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
 
-const navItems = [
+// Export navItems to be used by DesktopHeaderNavigation
+export const navItems = [
   { href: '/', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/income', label: 'Income', icon: TrendingUp },
   { href: '/expenses', label: 'Expenses', icon: TrendingDown },
   { href: '/categories', label: 'Categories', icon: Tags },
-  { href: '/payment-methods', label: 'Payment Methods', icon: Wallet }, // Added Payment Methods
+  { href: '/payment-methods', label: 'Payment Methods', icon: Wallet },
   // { href: '/settings', label: 'Settings', icon: Settings }, // Example for future
 ];
 
