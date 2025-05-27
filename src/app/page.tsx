@@ -78,7 +78,7 @@ export default function DashboardPage() {
         <DateRangeFilter selectedOption={dateFilterOption} onOptionChange={setDateFilterOption} />
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         <SummaryCard title="Total Income" value={totalIncome} icon={<TrendingUp className="h-5 w-5 text-green-500" />} valueClassName="text-green-600 dark:text-green-400" />
         <SummaryCard title="Total Expenses" value={totalExpenses} icon={<TrendingDown className="h-5 w-5 text-red-500" />} valueClassName="text-red-600 dark:text-red-400" />
         <SummaryCard title="Balance" value={balance} icon={<Landmark className="h-5 w-5 text-primary" />} valueClassName={balance >= 0 ? "text-blue-600 dark:text-blue-400" : "text-red-600 dark:text-red-400"}/>

@@ -53,13 +53,15 @@ export function TransactionListItem({ transaction, onEdit }: TransactionListItem
         <div className="flex justify-between items-start">
           <div>
             <CardTitle className="text-lg">{transaction.category}</CardTitle>
-            <CardDescription className="text-xs flex items-center gap-2">
+            <CardDescription className="text-xs flex flex-wrap items-center gap-x-2 gap-y-1">
               <span>{formattedDate}</span>
               {paymentMethodName !== 'N/A' && (
                 <>
-                  <span className="text-muted-foreground/50">•</span>
-                  <Wallet className="h-3 w-3 inline-block mr-1 text-muted-foreground" /> 
-                  <span>{paymentMethodName}</span>
+                  <span className="text-muted-foreground/50 hidden sm:inline">•</span>
+                  <span className="flex items-center">
+                    <Wallet className="h-3 w-3 inline-block mr-1 text-muted-foreground" /> 
+                    <span>{paymentMethodName}</span>
+                  </span>
                 </>
               )}
             </CardDescription>
@@ -93,12 +95,12 @@ export function TransactionListItem({ transaction, onEdit }: TransactionListItem
         </div>
       </CardHeader>
       <CardContent>
-        <div className="flex justify-between items-center">
-          <p className={`text-xl font-semibold ${amountColor}`}>
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center">
+          <p className={`text-xl font-semibold ${amountColor} mb-1 sm:mb-0`}>
             {transaction.type === 'income' ? '+' : '-'}${transaction.amount.toFixed(2)}
           </p>
           {transaction.description && (
-            <p className="text-sm text-muted-foreground truncate max-w-[60%]">
+            <p className="text-sm text-muted-foreground truncate max-w-full sm:max-w-[50%] md:max-w-[60%] text-left sm:text-right">
               {transaction.description}
             </p>
           )}

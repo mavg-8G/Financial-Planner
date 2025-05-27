@@ -199,7 +199,9 @@ export default function PaymentMethodsPage() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Initial Balance</FormLabel>
-                      <FormControl><Input type="number" placeholder="0.00" {...field} step="0.01" onChange={e => field.onChange(parseFloat(e.target.value) || 0)} /></FormControl>
+                      <FormControl><Input type="number" placeholder="0.00" {...field} step="0.01" onChange={e => field.onChange(parseFloat(e.target.value))}
+                       value={field.value === undefined ? '' : field.value}
+                      /></FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -226,7 +228,7 @@ export default function PaymentMethodsPage() {
         </Card>
       ) : (
         <ScrollArea className="h-[calc(100vh-220px)] sm:h-[calc(100vh-200px)]">
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 pr-4">
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 pr-4">
             {paymentMethods.map(method => (
               <Card key={method.id} className="shadow-md hover:shadow-lg transition-shadow duration-200 flex flex-col">
                 <CardHeader>
