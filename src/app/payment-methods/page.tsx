@@ -1,6 +1,6 @@
 
 "use client";
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react'; // Added useEffect
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
@@ -62,8 +62,8 @@ const TypeIcon = ({ type }: { type: PaymentMethodType }) => {
 };
 
 export default function PaymentMethodsPage() {
-  const { 
-    paymentMethods, 
+  const {
+    paymentMethods,
     addPaymentMethod,
     renamePaymentMethod,
     deletePaymentMethod,
@@ -73,6 +73,11 @@ export default function PaymentMethodsPage() {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [editingMethod, setEditingMethod] = useState<{ id: string; name: string; type: PaymentMethodType; initialBalance: number } | null>(null);
   const [deletingMethod, setDeletingMethod] = useState<{ id: string; name: string } | null>(null);
+
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const form = useForm<PaymentMethodFormData>({
     resolver: zodResolver(PaymentMethodSchema),
@@ -100,26 +105,45 @@ export default function PaymentMethodsPage() {
     editForm.reset({
       name: method.name,
       type: method.type,
-      initialBalance: method.initialBalance // Note: Initial balance is not typically edited after creation, but shown for context. We only rename type
+      initialBalance: method.initialBalance
     });
     setIsEditDialogOpen(true);
   };
 
   const handleEditSubmit: SubmitHandler<PaymentMethodFormData> = (data) => {
     if (editingMethod && renamePaymentMethod(editingMethod.id, data.name, data.type)) {
-        // Balance is not directly edited here; transactions affect it.
-        // We only allow name and type edits. Initial balance is for record.
       setIsEditDialogOpen(false);
       setEditingMethod(null);
     }
   };
-  
+
   const handleDeleteConfirmed = () => {
     if (deletingMethod) {
       deletePaymentMethod(deletingMethod.id);
       setDeletingMethod(null);
     }
   };
+
+  if (!mounted) {
+    return (
+      <div className="container mx-auto py-8 space-y-8">
+        <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
+          <h1 className="text-3xl font-bold text-foreground">Payment Methods</h1>
+          <Button disabled>
+            <PlusCircle className="mr-2 h-5 w-5" /> Add Payment Method
+          </Button>
+        </div>
+        <Card className="shadow-lg text-center">
+          <CardHeader>
+            <CardTitle>Loading Payment Methods...</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Wallet className="mx-auto mt-4 h-16 w-16 text-muted-foreground/50" />
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="container mx-auto py-8 space-y-8">
@@ -189,7 +213,7 @@ export default function PaymentMethodsPage() {
           </DialogContent>
         </Dialog>
       </div>
-      
+
       {paymentMethods.length === 0 ? (
         <Card className="shadow-lg text-center">
           <CardHeader>
@@ -223,11 +247,11 @@ export default function PaymentMethodsPage() {
                     <Button variant="ghost" size="icon" onClick={() => openEditDialog(method)} aria-label={`Edit ${method.name}`}>
                       <Pencil className="h-4 w-4" />
                     </Button>
-                    <Button 
-                      variant="ghost" 
-                      size="icon" 
-                      className="text-destructive hover:text-destructive/90" 
-                      onClick={() => setDeletingMethod({ id: method.id, name: method.name })} 
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="text-destructive hover:text-destructive/90"
+                      onClick={() => setDeletingMethod({ id: method.id, name: method.name })}
                       aria-label={`Delete ${method.name}`}
                     >
                       <Trash2 className="h-4 w-4" />
@@ -300,20 +324,20 @@ export default function PaymentMethodsPage() {
             </Form>
         </DialogContent>
       </Dialog>
-      
+
       {/* Delete Payment Method Confirmation Dialog */}
        <AlertDialog open={!!deletingMethod} onOpenChange={(open) => !open && setDeletingMethod(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
             <AlertDialogDescription>
-              This action will delete the payment method &quot;{deletingMethod?.name}&quot;. 
+              This action will delete the payment method &quot;{deletingMethod?.name}&quot;.
               This cannot be undone. Existing transactions using this method will remain but will refer to a deleted method.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel onClick={() => setDeletingMethod(null)}>Cancel</AlertDialogCancel>
-            <AlertDialogAction 
+            <AlertDialogAction
               onClick={handleDeleteConfirmed}
               className="bg-destructive hover:bg-destructive/90"
             >
