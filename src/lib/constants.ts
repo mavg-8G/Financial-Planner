@@ -7,7 +7,8 @@ export const LOCAL_STORAGE_KEYS = {
   INCOME_CATEGORIES: 'fiscalFlowIncomeCategories',
   EXPENSE_CATEGORIES: 'fiscalFlowExpenseCategories',
   PAYMENT_METHODS: 'fiscalFlowPaymentMethods',
-  TRANSFERS: 'fiscalFlowTransfers', // New key for transfers
+  TRANSFERS: 'fiscalFlowTransfers',
+  DEFAULT_CURRENCY: 'fiscalFlowDefaultCurrency', // Added key for default currency
 };
 
 export const DEFAULT_INCOME_CATEGORIES = ['Salary', 'Freelance', 'Investment', 'Gift', 'Internal Transfer In', 'Other'] as const;
@@ -46,3 +47,4 @@ export const DEFAULT_PAYMENT_METHODS: PaymentMethod[] = [
     currentBalance: -200,
   },
 ] as const;
+

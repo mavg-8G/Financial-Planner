@@ -1,6 +1,6 @@
 
 "use client";
-import React, { useState } from 'react';
+import React from 'react'; // Removed useState, will use useLocalStorage
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
@@ -11,7 +11,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Button } from '@/components/ui/button'; // Using actual Button component
+import { Button } from '@/components/ui/button';
+import useLocalStorage from '@/hooks/use-local-storage'; // Import useLocalStorage
+import { LOCAL_STORAGE_KEYS } from '@/lib/constants'; // Import LOCAL_STORAGE_KEYS
 
 const popularCurrencies = [
   { code: 'USD', name: 'US Dollar' },
@@ -24,7 +26,10 @@ const popularCurrencies = [
 ];
 
 export default function SettingsPage() {
-  const [defaultCurrency, setDefaultCurrency] = useState<string>('USD'); // Default to USD
+  const [defaultCurrency, setDefaultCurrency] = useLocalStorage<string>(
+    LOCAL_STORAGE_KEYS.DEFAULT_CURRENCY, // Use local storage key
+    'USD' // Default to USD if nothing is stored
+  );
 
   return (
     <div className="container mx-auto py-8 space-y-8">
@@ -106,3 +111,4 @@ export default function SettingsPage() {
     </div>
   );
 }
+
