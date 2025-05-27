@@ -2,21 +2,31 @@
 "use client";
 import type React from 'react';
 import { useState, useMemo, useEffect } from 'react';
-import { DollarSign, TrendingUp, TrendingDown, Landmark, Lightbulb, BarChartBig, Eye } from 'lucide-react';
+import { DollarSign, TrendingUp, TrendingDown, Landmark, Lightbulb, BarChartBig, Eye, ListChecks, Send, Loader2 } from 'lucide-react';
 import { useTransactions } from '@/contexts/transactions-provider';
 import type { DateFilterOption } from '@/lib/constants';
 import { SummaryCard } from './_components/summary-card';
 import { DateRangeFilter } from './_components/date-range-filter';
 import { TransactionsChart } from './_components/transactions-chart'; // Transactions passed to chart are in USD
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { startOfToday, startOfWeek, endOfWeek, startOfMonth, endOfMonth, startOfYear, endOfYear } from 'date-fns';
 import { RecentTransactions } from './_components/recent-transactions'; // Receives transactions with amounts in USD
+import { analyzeSpendingPatterns, type AnalyzeSpendingPatternsInput, type AnalyzeSpendingPatternsOutput } from '@/ai/flows/analyze-spending-patterns-flow';
+import type { Transaction } from '@/lib/types';
+import { useCurrency } from '@/contexts/currency-provider';
+
 
 export default function DashboardPage() {
   const { getFilteredTransactions, transactions: allTransactions } = useTransactions();
+  const { formatCurrency } = useCurrency();
   const [dateFilterOption, setDateFilterOption] = useState<DateFilterOption>('This Month');
   const [currentDate, setCurrentDate] = useState<Date | null>(null);
+
+  const [analysisResult, setAnalysisResult] = useState<AnalyzeSpendingPatternsOutput | null>(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [analysisError, setAnalysisError] = useState<string | null>(null);
 
   useEffect(() => {
     setCurrentDate(new Date());
@@ -66,6 +76,47 @@ export default function DashboardPage() {
   const recentTransactionsToDisplay = useMemo(() => {
     return allTransactions.slice(0, 5); 
   }, [allTransactions]);
+
+  const handleAnalyzeSpending = async () => {
+    setIsAnalyzing(true);
+    setAnalysisError(null);
+    setAnalysisResult(null);
+
+    try {
+      // Use all transactions for analysis, filtered by the selected date range for relevance
+      const expenseTransactionsForAnalysis = filteredTransactionsForChartAndSummary.filter(t => t.type === 'expense');
+      
+      if (expenseTransactionsForAnalysis.length === 0) {
+        setAnalysisResult({
+            summary: "No hay gastos en el período seleccionado para analizar.",
+            topCategories: [],
+            spendingTrends: ["No se pueden identificar tendencias sin datos de gastos."],
+            insightsAndSuggestions: ["Por favor, registra algunos gastos o ajusta el filtro de fecha para obtener un análisis."]
+        });
+        setIsAnalyzing(false);
+        return;
+      }
+      
+      const totalExpensesForFlow = expenseTransactionsForAnalysis.reduce((sum, t) => sum + t.amount, 0); // USD
+
+      const flowInput: AnalyzeSpendingPatternsInput = {
+        expenseTransactions: expenseTransactionsForAnalysis.map(t => ({
+          category: t.category,
+          amountInUSD: t.amount, // Already in USD
+          date: t.date,
+          description: t.description,
+        })),
+        totalExpensesInUSD: totalExpensesForFlow,
+      };
+      const result = await analyzeSpendingPatterns(flowInput);
+      setAnalysisResult(result);
+    } catch (error) {
+      console.error("Error analyzing spending patterns:", error);
+      setAnalysisError("Ocurrió un error al analizar los patrones de gasto. Por favor, inténtalo de nuevo.");
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
 
 
   if (!currentDate) {
@@ -119,16 +170,78 @@ export default function DashboardPage() {
               <CardHeader>
                 <CardTitle className="text-xl flex items-center">
                   <Eye className="h-5 w-5 mr-2 text-primary" />
-                  Detección de patrones de gasto
+                  Detección de patrones de gasto ({dateFilterOption})
                 </CardTitle>
                 <CardDescription>
-                  Analiza tus hábitos de gasto para identificar tendencias y áreas de mejora.
+                  Analiza tus hábitos de gasto en el período seleccionado para identificar tendencias y áreas de mejora.
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <p className="text-muted-foreground">
-                  (Contenido de análisis de patrones de gasto próximamente)
-                </p>
+                {!analysisResult && !isAnalyzing && !analysisError && (
+                  <Button onClick={handleAnalyzeSpending} disabled={isAnalyzing}>
+                    <Send className="mr-2 h-4 w-4" />
+                    Analizar Mis Gastos ({dateFilterOption})
+                  </Button>
+                )}
+                {isAnalyzing && (
+                  <div className="flex items-center justify-center py-4">
+                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                    <p className="ml-2 text-muted-foreground">Analizando patrones de gasto...</p>
+                  </div>
+                )}
+                {analysisError && (
+                  <div className="text-destructive py-4">
+                    <p>{analysisError}</p>
+                    <Button onClick={handleAnalyzeSpending} variant="outline" className="mt-2">Reintentar Análisis</Button>
+                  </div>
+                )}
+                {analysisResult && !isAnalyzing && (
+                  <div className="space-y-4">
+                    <div>
+                      <h3 className="font-semibold text-md text-foreground mb-1">Resumen del Análisis:</h3>
+                      <p className="text-sm text-muted-foreground whitespace-pre-wrap">{analysisResult.summary}</p>
+                    </div>
+
+                    {analysisResult.topCategories.length > 0 && (
+                      <div>
+                        <h3 className="font-semibold text-md text-foreground mb-2 flex items-center"><ListChecks className="mr-2 h-5 w-5 text-blue-500" />Principales Categorías de Gasto:</h3>
+                        <ul className="list-disc list-inside space-y-1 pl-1">
+                          {analysisResult.topCategories.map(cat => (
+                            <li key={cat.category} className="text-sm">
+                              <span className="font-medium">{cat.category}</span>: {formatCurrency(cat.totalSpentInUSD)} ({cat.percentageOfTotal.toFixed(1)}%)
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {analysisResult.spendingTrends.length > 0 && (
+                       <div>
+                        <h3 className="font-semibold text-md text-foreground mb-2 flex items-center"><TrendingUp className="mr-2 h-5 w-5 text-green-500" />Tendencias Observadas:</h3>
+                        <ul className="list-disc list-inside space-y-1 pl-1">
+                          {analysisResult.spendingTrends.map((trend, index) => (
+                            <li key={`trend-${index}`} className="text-sm text-muted-foreground whitespace-pre-wrap">{trend}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {analysisResult.insightsAndSuggestions.length > 0 && (
+                      <div>
+                        <h3 className="font-semibold text-md text-foreground mb-2 flex items-center"><Lightbulb className="mr-2 h-5 w-5 text-yellow-500" />Sugerencias y Observaciones:</h3>
+                        <ul className="list-disc list-inside space-y-1 pl-1">
+                          {analysisResult.insightsAndSuggestions.map((insight, index) => (
+                            <li key={`insight-${index}`} className="text-sm text-muted-foreground whitespace-pre-wrap">{insight}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    <Button onClick={handleAnalyzeSpending} variant="outline" className="mt-4">
+                        <Send className="mr-2 h-4 w-4" />
+                        Volver a Analizar ({dateFilterOption})
+                    </Button>
+                  </div>
+                )}
               </CardContent>
             </Card>
 
