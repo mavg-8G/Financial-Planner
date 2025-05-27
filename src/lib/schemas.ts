@@ -24,3 +24,4 @@ export const PaymentMethodSchema = z.object({
   type: z.enum(PAYMENT_METHOD_TYPES, { message: 'Invalid payment method type' }),
   initialBalance: z.coerce.number({ invalid_type_error: 'Initial balance must be a number.' }),
 });
+
