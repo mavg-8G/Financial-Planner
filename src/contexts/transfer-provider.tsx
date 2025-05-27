@@ -7,23 +7,26 @@ import { LOCAL_STORAGE_KEYS } from '@/lib/constants';
 import type { Transfer } from '@/lib/types';
 import { useTransactions } from '@/contexts/transactions-provider';
 import { usePaymentMethods } from '@/contexts/payment-method-provider';
-import { useCategories } from '@/contexts/category-provider'; // To ensure categories exist
+import { useCategories } from '@/contexts/category-provider';
+import { useCurrency } from './currency-provider'; // Import useCurrency
 import { useToast } from '@/hooks/use-toast';
 import { formatISO } from 'date-fns';
 
 interface TransferContextType {
-  transfers: Transfer[];
-  addTransfer: (transferData: Omit<Transfer, 'id' | 'fee'> & { fee?: number }) => Promise<boolean>;
+  transfers: Transfer[]; // Stored with amounts in USD
+  addTransfer: (transferDataInSelectedCurrency: Omit<Transfer, 'id' | 'fee'> & { fee?: number }) => Promise<boolean>;
   getTransfers: () => Transfer[];
 }
 
 const TransferContext = createContext<TransferContextType | undefined>(undefined);
 
 export const TransferProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  // Transfers stored here will have their 'amount' and 'fee' in USD
   const [transfers, setTransfers] = useLocalStorage<Transfer[]>(LOCAL_STORAGE_KEYS.TRANSFERS, []);
   const { addTransaction } = useTransactions();
   const { getPaymentMethodById } = usePaymentMethods();
   const { incomeCategories, expenseCategories, addIncomeCategory, addExpenseCategory } = useCategories();
+  const { convertToUSD, selectedCurrency, formatCurrency } = useCurrency(); // Get currency context
   const { toast } = useToast();
 
   const ensureCategoryExists = useCallback(async (categoryName: string, type: 'income' | 'expense') => {
@@ -34,15 +37,15 @@ export const TransferProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       } else {
         addExpenseCategory(categoryName);
       }
-      // Give a small delay for state update if needed, though direct add might be okay
       await new Promise(resolve => setTimeout(resolve, 50)); 
     }
   }, [incomeCategories, expenseCategories, addIncomeCategory, addExpenseCategory]);
 
 
-  const addTransfer = useCallback(async (transferData: Omit<Transfer, 'id' | 'fee'> & { fee?: number }): Promise<boolean> => {
-    const { fromPaymentMethodId, toPaymentMethodId, amount, date, description } = transferData;
-    const fee = transferData.fee || 0;
+  const addTransfer = useCallback(async (transferDataInSelectedCurrency: Omit<Transfer, 'id' | 'fee'> & { fee?: number }): Promise<boolean> => {
+    const { fromPaymentMethodId, toPaymentMethodId, date, description } = transferDataInSelectedCurrency;
+    const amountInSelectedCurrency = transferDataInSelectedCurrency.amount;
+    const feeInSelectedCurrency = transferDataInSelectedCurrency.fee || 0;
 
     const fromAccount = getPaymentMethodById(fromPaymentMethodId);
     const toAccount = getPaymentMethodById(toPaymentMethodId);
@@ -57,39 +60,40 @@ export const TransferProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return false;
     }
     
-    // Ensure system categories exist
     await ensureCategoryExists('Internal Transfer Out', 'expense');
     await ensureCategoryExists('Internal Transfer In', 'income');
-    if (fee > 0) {
+    if (feeInSelectedCurrency > 0) {
       await ensureCategoryExists('Transfer Fee', 'expense');
     }
 
+    // Convert amounts to USD for internal transaction creation and storage
+    const amountInUSD = convertToUSD(amountInSelectedCurrency, selectedCurrency.code);
+    const feeInUSD = convertToUSD(feeInSelectedCurrency, selectedCurrency.code);
+
     try {
-      // 1. Create expense transaction for the amount transferred from source
+      // Underlying transactions use selectedCurrency amounts as addTransaction will convert them
       addTransaction({
         type: 'expense',
-        amount: amount,
+        amount: amountInSelectedCurrency, // Pass selected currency amount
         category: 'Internal Transfer Out',
-        date: date, // Already formatted string
+        date: date,
         description: `Transfer to ${toAccount.name}${description ? ` - ${description}` : ''}`,
         paymentMethodId: fromPaymentMethodId,
       });
 
-      // 2. Create income transaction for the amount received by destination
       addTransaction({
         type: 'income',
-        amount: amount,
+        amount: amountInSelectedCurrency, // Pass selected currency amount
         category: 'Internal Transfer In',
         date: date,
         description: `Transfer from ${fromAccount.name}${description ? ` - ${description}` : ''}`,
         paymentMethodId: toPaymentMethodId,
       });
 
-      // 3. If there's a fee, create an expense transaction for the fee from source
-      if (fee > 0) {
+      if (feeInSelectedCurrency > 0) {
         addTransaction({
           type: 'expense',
-          amount: fee,
+          amount: feeInSelectedCurrency, // Pass selected currency amount
           category: 'Transfer Fee',
           date: date,
           description: `Fee for transfer to ${toAccount.name}${description ? ` - ${description}` : ''}`,
@@ -97,28 +101,28 @@ export const TransferProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         });
       }
 
-      // 4. Save the transfer record
       const newTransfer: Transfer = {
         id: crypto.randomUUID(),
         fromPaymentMethodId,
         toPaymentMethodId,
-        amount,
-        fee,
+        amount: amountInUSD, // Store in USD
+        fee: feeInUSD,       // Store in USD
         date: formatISO(new Date(date), { representation: 'date' }),
         description,
       };
       setTransfers(prev => [...prev, newTransfer].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
       
-      toast({ title: 'Transfer Successful', description: `Moved $${amount.toFixed(2)} from ${fromAccount.name} to ${toAccount.name}.` });
+      // Display toast in selected currency
+      toast({ title: 'Transfer Successful', description: `Moved ${selectedCurrency.symbol}${amountInSelectedCurrency.toFixed(2)} from ${fromAccount.name} to ${toAccount.name}.` });
       return true;
     } catch (error) {
       console.error("Error processing transfer:", error);
       toast({ title: 'Transfer Failed', description: 'Could not complete the transfer.', variant: 'destructive' });
       return false;
     }
-  }, [addTransaction, getPaymentMethodById, setTransfers, toast, ensureCategoryExists]);
+  }, [addTransaction, getPaymentMethodById, setTransfers, toast, ensureCategoryExists, convertToUSD, selectedCurrency]);
 
-  const getTransfers = useCallback(() => {
+  const getTransfers = useCallback(() => { // Returns transfers with amounts in USD
     return transfers.sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   }, [transfers]);
 

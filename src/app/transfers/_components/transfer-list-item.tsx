@@ -3,12 +3,13 @@
 import type React from 'react';
 import { format } from 'date-fns';
 import { ArrowRightLeft, Landmark, CreditCard, DollarSign, Wallet as WalletIcon } from 'lucide-react';
-import type { Transfer, PaymentMethod } from '@/lib/types';
+import type { Transfer, PaymentMethod } from '@/lib/types'; // Transfer amount & fee are in USD
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { usePaymentMethods } from '@/contexts/payment-method-provider';
+import { useCurrency } from '@/contexts/currency-provider'; // Import useCurrency
 
 interface TransferListItemProps {
-  transfer: Transfer;
+  transfer: Transfer; // Transfer amount & fee are in USD
 }
 
 const PaymentMethodIcon = ({ type }: { type: PaymentMethod['type'] | undefined }) => {
@@ -24,6 +25,7 @@ const PaymentMethodIcon = ({ type }: { type: PaymentMethod['type'] | undefined }
 
 export function TransferListItem({ transfer }: TransferListItemProps) {
   const { getPaymentMethodById } = usePaymentMethods();
+  const { formatCurrency, selectedCurrency } = useCurrency(); // Get currency context
 
   const fromAccount = getPaymentMethodById(transfer.fromPaymentMethodId);
   const toAccount = getPaymentMethodById(transfer.toPaymentMethodId);
@@ -37,14 +39,15 @@ export function TransferListItem({ transfer }: TransferListItemProps) {
           <div>
             <CardTitle className="text-lg flex items-center">
               <ArrowRightLeft className="h-5 w-5 mr-2 text-primary" />
-              Transfer: ${transfer.amount.toFixed(2)}
+              {/* transfer.amount is in USD */}
+              Transfer: {formatCurrency(transfer.amount)} 
             </CardTitle>
             <CardDescription className="text-xs">
               {formattedDate}
-              {transfer.fee > 0 && <span className="ml-2 text-destructive/80">(Fee: ${transfer.fee.toFixed(2)})</span>}
+              {/* transfer.fee is in USD */}
+              {transfer.fee > 0 && <span className="ml-2 text-destructive/80">(Fee: {formatCurrency(transfer.fee)})</span>}
             </CardDescription>
           </div>
-          {/* Future: Add Edit/Delete for transfers if needed */}
         </div>
       </CardHeader>
       <CardContent>

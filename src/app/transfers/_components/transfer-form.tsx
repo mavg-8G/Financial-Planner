@@ -30,18 +30,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useToast } from '@/hooks/use-toast';
+// Removed useToast import, not directly used here
 import { TransferSchema } from '@/lib/schemas';
 import { cn } from '@/lib/utils';
 import { usePaymentMethods } from '@/contexts/payment-method-provider';
 import { useTransfers } from '@/contexts/transfer-provider';
+import { useCurrency } from '@/contexts/currency-provider'; // Import useCurrency
 
+// FormData amounts will be in selectedCurrency
 type TransferFormData = z.infer<typeof TransferSchema>;
 
 export function TransferForm() {
-  const { paymentMethods } = usePaymentMethods();
+  const { paymentMethods, formatCurrency: formatPaymentMethodBalance } = usePaymentMethods(); // Renamed to avoid conflict
   const { addTransfer } = useTransfers();
-  const { toast } = useToast();
+  const { selectedCurrency, formatCurrency } = useCurrency(); // Use formatCurrency for display consistently
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -53,19 +55,20 @@ export function TransferForm() {
     defaultValues: {
       fromPaymentMethodId: '',
       toPaymentMethodId: '',
-      amount: 0,
-      fee: 0,
+      amount: 0, // In selectedCurrency
+      fee: 0,    // In selectedCurrency
       date: format(new Date(), 'yyyy-MM-dd'),
       description: '',
     },
   });
 
-  const onSubmit = async (data: TransferFormData) => {
+  const onSubmit = async (data: TransferFormData) => { // data amounts are in selectedCurrency
     if (!mounted) return;
     
+    // addTransfer expects amount in selectedCurrency
     const success = await addTransfer({
         ...data,
-        fee: data.fee || 0, // ensure fee is number even if undefined
+        fee: data.fee || 0, 
     });
 
     if (success) {
@@ -109,7 +112,8 @@ export function TransferForm() {
                 <SelectContent>
                   {paymentMethods.map((pm) => (
                     <SelectItem key={`from-${pm.id}`} value={pm.id}>
-                      {pm.name} (${pm.currentBalance.toFixed(2)})
+                      {/* pm.currentBalance is in USD, format it */}
+                      {pm.name} ({formatCurrency(pm.currentBalance)})
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -137,10 +141,11 @@ export function TransferForm() {
                 </FormControl>
                 <SelectContent>
                   {paymentMethods
-                    .filter(pm => pm.id !== form.watch('fromPaymentMethodId')) // Prevent selecting same account
+                    .filter(pm => pm.id !== form.watch('fromPaymentMethodId')) 
                     .map((pm) => (
                     <SelectItem key={`to-${pm.id}`} value={pm.id}>
-                      {pm.name} (${pm.currentBalance.toFixed(2)})
+                      {/* pm.currentBalance is in USD, format it */}
+                      {pm.name} ({formatCurrency(pm.currentBalance)})
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -155,13 +160,13 @@ export function TransferForm() {
           name="amount"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Amount to Transfer</FormLabel>
+              <FormLabel>Amount to Transfer ({selectedCurrency.symbol})</FormLabel>
               <FormControl>
                 <Input 
                   type="number" 
                   placeholder="0.00" 
                   {...field} 
-                  value={field.value === 0 ? '' : field.value}
+                  value={field.value === 0 ? '' : String(field.value)}
                   onChange={e => field.onChange(parseFloat(e.target.value) || 0)} 
                 />
               </FormControl>
@@ -175,13 +180,13 @@ export function TransferForm() {
           name="fee"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Transfer Fee (Optional)</FormLabel>
+              <FormLabel>Transfer Fee ({selectedCurrency.symbol}) (Optional)</FormLabel>
               <FormControl>
                 <Input 
                   type="number" 
                   placeholder="0.00" 
                   {...field} 
-                  value={field.value === 0 ? '' : field.value}
+                  value={field.value === 0 ? '' : String(field.value)}
                   onChange={e => field.onChange(parseFloat(e.target.value) || 0)} 
                 />
               </FormControl>

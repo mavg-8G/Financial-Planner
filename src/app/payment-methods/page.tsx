@@ -1,10 +1,11 @@
 
 "use client";
-import React, { useState, useEffect } from 'react'; // Added useEffect
+import React, { useState, useEffect } from 'react'; 
 import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
 import { usePaymentMethods } from '@/contexts/payment-method-provider';
+import { useCurrency } from '@/contexts/currency-provider'; // Import useCurrency
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -46,7 +47,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { PaymentMethodSchema } from '@/lib/schemas';
-import type { PaymentMethodType } from '@/lib/constants';
+import type { PaymentMethodType, PaymentMethod as PaymentMethodDetails } from '@/lib/constants'; // Updated import
 import { PAYMENT_METHOD_TYPES } from '@/lib/constants';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
@@ -68,10 +69,12 @@ export default function PaymentMethodsPage() {
     renamePaymentMethod,
     deletePaymentMethod,
   } = usePaymentMethods();
+  const { formatCurrency, convertFromUSD, selectedCurrency } = useCurrency(); // Get currency context
 
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [editingMethod, setEditingMethod] = useState<{ id: string; name: string; type: PaymentMethodType; initialBalance: number } | null>(null);
+  // editingMethod stores raw values, initialBalance will be in USD.
+  const [editingMethod, setEditingMethod] = useState<PaymentMethodDetails | null>(null);
   const [deletingMethod, setDeletingMethod] = useState<{ id: string; name: string } | null>(null);
 
   const [mounted, setMounted] = useState(false);
@@ -84,33 +87,39 @@ export default function PaymentMethodsPage() {
     defaultValues: {
       name: '',
       type: PAYMENT_METHOD_TYPES[0],
-      initialBalance: 0,
+      initialBalance: 0, // This will be in selectedCurrency
     },
   });
 
   const editForm = useForm<PaymentMethodFormData>({
     resolver: zodResolver(PaymentMethodSchema),
+    // defaultValues set in openEditDialog
   });
 
 
   const handleAddSubmit: SubmitHandler<PaymentMethodFormData> = (data) => {
+    // data.initialBalance is in selectedCurrency
     if (addPaymentMethod(data.name, data.type, data.initialBalance)) {
       form.reset();
       setIsAddDialogOpen(false);
     }
   };
 
-  const openEditDialog = (method: { id: string; name: string; type: PaymentMethodType; initialBalance: number }) => {
+  const openEditDialog = (method: PaymentMethodDetails) => {
     setEditingMethod(method);
+    // method.initialBalance is in USD, convert for display in form
+    const displayInitialBalance = convertFromUSD(method.initialBalance, selectedCurrency.code);
     editForm.reset({
       name: method.name,
       type: method.type,
-      initialBalance: method.initialBalance
+      initialBalance: displayInitialBalance // display in selected currency
     });
     setIsEditDialogOpen(true);
   };
 
   const handleEditSubmit: SubmitHandler<PaymentMethodFormData> = (data) => {
+    // data.initialBalance from form is in selected currency.
+    // We are not changing initialBalance in edit mode for now.
     if (editingMethod && renamePaymentMethod(editingMethod.id, data.name, data.type)) {
       setIsEditDialogOpen(false);
       setEditingMethod(null);
@@ -159,7 +168,7 @@ export default function PaymentMethodsPage() {
             <DialogHeader>
               <DialogTitle>Add New Payment Method</DialogTitle>
               <DialogDescription>
-                Enter the details for your new payment method.
+                Enter the details for your new payment method. Initial balance will be in {selectedCurrency.code}.
               </DialogDescription>
             </DialogHeader>
             <Form {...form}>
@@ -198,7 +207,7 @@ export default function PaymentMethodsPage() {
                   name="initialBalance"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Initial Balance</FormLabel>
+                      <FormLabel>Initial Balance ({selectedCurrency.symbol})</FormLabel>
                       <FormControl><Input type="number" placeholder="0.00" {...field} step="0.01" onChange={e => field.onChange(parseFloat(e.target.value))}
                        value={field.value === undefined ? '' : field.value}
                       /></FormControl>
@@ -241,8 +250,9 @@ export default function PaymentMethodsPage() {
                   </div>
                 </CardHeader>
                 <CardContent className="flex-grow">
-                  <p className="text-2xl font-bold text-primary">${method.currentBalance.toFixed(2)}</p>
-                  <p className="text-xs text-muted-foreground">Initial: ${method.initialBalance.toFixed(2)}</p>
+                  {/* currentBalance and initialBalance are stored in USD, format them for display */}
+                  <p className="text-2xl font-bold text-primary">{formatCurrency(method.currentBalance)}</p>
+                  <p className="text-xs text-muted-foreground">Initial: {formatCurrency(method.initialBalance)}</p>
                 </CardContent>
                 <CardFooter className="border-t pt-4 mt-auto">
                   <div className="flex w-full justify-end gap-2">
@@ -272,7 +282,8 @@ export default function PaymentMethodsPage() {
           <DialogHeader>
             <DialogTitle>Edit Payment Method</DialogTitle>
             <DialogDescription>
-              Update the name or type for &quot;{editingMethod?.name}&quot;. Current balance is affected by transactions.
+              Update the name or type for &quot;{editingMethod?.name}&quot;.
+              Initial balance is shown in {selectedCurrency.code} and cannot be changed after creation.
             </DialogDescription>
           </DialogHeader>
            <Form {...editForm}>
@@ -309,9 +320,9 @@ export default function PaymentMethodsPage() {
                  <FormField
                   control={editForm.control}
                   name="initialBalance"
-                  render={({ field }) => (
+                  render={({ field }) => ( // field.value here is in selectedCurrency for display
                     <FormItem>
-                      <FormLabel>Initial Balance (read-only)</FormLabel>
+                      <FormLabel>Initial Balance ({selectedCurrency.symbol}) (read-only)</FormLabel>
                       <FormControl><Input type="number" {...field} readOnly className="bg-muted/50" /></FormControl>
                       <FormMessage />
                        <p className="text-xs text-muted-foreground">Initial balance cannot be changed after creation.</p>

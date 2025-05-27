@@ -7,11 +7,11 @@ import { useTransactions } from '@/contexts/transactions-provider';
 import type { DateFilterOption } from '@/lib/constants';
 import { SummaryCard } from './_components/summary-card';
 import { DateRangeFilter } from './_components/date-range-filter';
-import { TransactionsChart } from './_components/transactions-chart';
+import { TransactionsChart } from './_components/transactions-chart'; // Transactions passed to chart are in USD
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"; // Added Tabs imports
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { startOfToday, startOfWeek, endOfWeek, startOfMonth, endOfMonth, startOfYear, endOfYear } from 'date-fns';
-import { RecentTransactions } from './_components/recent-transactions';
+import { RecentTransactions } from './_components/recent-transactions'; // Receives transactions with amounts in USD
 
 export default function DashboardPage() {
   const { getFilteredTransactions, transactions: allTransactions } = useTransactions();
@@ -39,27 +39,30 @@ export default function DashboardPage() {
     }
   }, [dateFilterOption, currentDate]);
 
+  // filteredTransactionsForChartAndSummary will have amounts in USD
   const filteredTransactionsForChartAndSummary = useMemo(() => {
     if (!currentDate) return [];
     return getFilteredTransactions(dateRange);
   }, [getFilteredTransactions, dateRange, currentDate]);
 
+  // Calculations are done in USD
   const totalIncome = useMemo(() => 
     filteredTransactionsForChartAndSummary
       .filter(t => t.type === 'income')
-      .reduce((sum, t) => sum + t.amount, 0),
+      .reduce((sum, t) => sum + t.amount, 0), // t.amount is USD
     [filteredTransactionsForChartAndSummary]
   );
 
   const totalExpenses = useMemo(() =>
     filteredTransactionsForChartAndSummary
       .filter(t => t.type === 'expense')
-      .reduce((sum, t) => sum + t.amount, 0),
+      .reduce((sum, t) => sum + t.amount, 0), // t.amount is USD
     [filteredTransactionsForChartAndSummary]
   );
 
-  const balance = totalIncome - totalExpenses;
+  const balance = totalIncome - totalExpenses; // USD
 
+  // recentTransactionsToDisplay have amounts in USD
   const recentTransactionsToDisplay = useMemo(() => {
     return allTransactions.slice(0, 5); 
   }, [allTransactions]);
@@ -77,6 +80,7 @@ export default function DashboardPage() {
       </div>
 
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {/* SummaryCard expects value in USD, it will format it */}
         <SummaryCard title="Total Income" value={totalIncome} icon={<TrendingUp className="h-5 w-5 text-green-500" />} valueClassName="text-green-600 dark:text-green-400" />
         <SummaryCard title="Total Expenses" value={totalExpenses} icon={<TrendingDown className="h-5 w-5 text-red-500" />} valueClassName="text-red-600 dark:text-red-400" />
         <SummaryCard title="Balance" value={balance} icon={<Landmark className="h-5 w-5 text-primary" />} valueClassName={balance >= 0 ? "text-blue-600 dark:text-blue-400" : "text-red-600 dark:text-red-400"}/>
@@ -94,6 +98,7 @@ export default function DashboardPage() {
               <CardTitle className="text-xl">Ingresos vs Egresos ({dateFilterOption})</CardTitle>
             </CardHeader>
             <CardContent>
+              {/* TransactionsChart receives transactions with amounts in USD */}
               <TransactionsChart transactions={filteredTransactionsForChartAndSummary} dateFilterOption={dateFilterOption} />
             </CardContent>
           </Card>
@@ -101,7 +106,8 @@ export default function DashboardPage() {
         
         <TabsContent value="summary">
           <div className="space-y-4">
-            <h2 className="text-2xl font-semibold text-foreground sr-only sm:not-sr-only">Resumen General</h2> {/* Hide on mobile if redundant with tab title */}
+            <h2 className="text-2xl font-semibold text-foreground sr-only sm:not-sr-only">Resumen General</h2>
+            {/* RecentTransactions receives transactions with amounts in USD */}
             <RecentTransactions transactions={recentTransactionsToDisplay} title="Transacciones Recientes" maxItems={5} />
           </div>
         </TabsContent>

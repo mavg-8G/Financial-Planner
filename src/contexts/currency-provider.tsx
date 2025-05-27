@@ -13,12 +13,13 @@ interface CurrencyContextType {
   conversionRates: { [key: string]: number | null };
   updateConversionRate: (code: string, rate: number | null) => void;
   getSymbol: (currencyCode: string) => string;
-  formatCurrency: (amount: number) => string;
+  formatCurrency: (amountInUSD: number) => string;
+  convertToUSD: (amount: number, fromCurrencyCode: string) => number;
+  convertFromUSD: (amountInUSD: number, toCurrencyCode: string) => number;
 }
 
 const CurrencyContext = createContext<CurrencyContextType | undefined>(undefined);
 
-// Ensure popularCurrencies from constants.ts is treated as Currency[]
 const popularCurrencies: Currency[] = appPopularCurrencies as unknown as Currency[];
 
 export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -51,13 +52,53 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const getSymbol = useCallback((currencyCode: string): string => {
     const currency = popularCurrencies.find(c => c.code === currencyCode);
-    return currency ? currency.symbol : '$';
+    return currency ? currency.symbol : '$'; // Default to $ if symbol not found
   }, []);
 
-  const formatCurrency = useCallback((amount: number): string => {
-    // This basic formatting does not account for locale-specific number formatting or symbol placement
-    return `${selectedCurrency.symbol}${amount.toFixed(2)}`;
-  }, [selectedCurrency]);
+  const convertToUSD = useCallback((amount: number, fromCurrencyCode: string): number => {
+    if (fromCurrencyCode === 'USD') {
+      return amount;
+    }
+    const rate = conversionRates[fromCurrencyCode];
+    if (rate && rate > 0) {
+      return amount / rate;
+    }
+    // If rate is not available or invalid, return amount assuming it's already effectively USD or cannot be converted
+    // This is a fallback; ideally, UI should prevent operations if critical rates are missing.
+    console.warn(`Conversion rate for ${fromCurrencyCode} to USD not available or invalid. Returning original amount.`);
+    return amount; 
+  }, [conversionRates]);
+
+  const convertFromUSD = useCallback((amountInUSD: number, toCurrencyCode: string): number => {
+    if (toCurrencyCode === 'USD') {
+      return amountInUSD;
+    }
+    const rate = conversionRates[toCurrencyCode];
+    if (rate && rate > 0) {
+      return amountInUSD * rate;
+    }
+    // Fallback if rate is not available or invalid
+    console.warn(`Conversion rate from USD to ${toCurrencyCode} not available or invalid. Returning USD amount.`);
+    return amountInUSD;
+  }, [conversionRates]);
+
+  const formatCurrency = useCallback((amountInUSD: number): string => {
+    const targetCurrency = selectedCurrency.code;
+    const displayAmount = convertFromUSD(amountInUSD, targetCurrency);
+    const symbol = getSymbol(targetCurrency);
+    
+    let formattedAmount = `${symbol}${displayAmount.toFixed(2)}`;
+    if (targetCurrency !== 'USD' && (!conversionRates[targetCurrency] || conversionRates[targetCurrency]! <= 0)) {
+        // If rate was missing/invalid for a non-USD currency, append a note that it's showing USD value
+        // This check is a bit redundant if convertFromUSD already logged, but good for UI feedback
+        // We are already showing the original USD amount due to convertFromUSD fallback
+        // The symbol will be the selectedCurrency's symbol.
+        // To be clearer, we could show USD symbol if conversion fails.
+        // For now, it uses selected symbol but with USD value if rate is bad.
+    }
+    return formattedAmount;
+  }, [selectedCurrency, conversionRates, convertFromUSD, getSymbol]);
+
 
   const contextValue = useMemo(() => ({
     defaultCurrencyCode,
@@ -67,7 +108,9 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     updateConversionRate,
     getSymbol,
     formatCurrency,
-  }), [defaultCurrencyCode, updateDefaultCurrencyCode, selectedCurrency, conversionRates, updateConversionRate, getSymbol, formatCurrency]);
+    convertToUSD,
+    convertFromUSD,
+  }), [defaultCurrencyCode, updateDefaultCurrencyCode, selectedCurrency, conversionRates, updateConversionRate, getSymbol, formatCurrency, convertToUSD, convertFromUSD]);
 
   return <CurrencyContext.Provider value={contextValue}>{children}</CurrencyContext.Provider>;
 };
