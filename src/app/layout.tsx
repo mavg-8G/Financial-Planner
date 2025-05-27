@@ -1,5 +1,6 @@
 
 import type { Metadata } from 'next';
+import Link from 'next/link'; // Added Link
 import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
 import { ThemeProvider } from '@/contexts/theme-provider';
@@ -91,7 +92,9 @@ export default function RootLayout({
                             <DropdownMenuContent align="end">
                               <DropdownMenuLabel>My Account</DropdownMenuLabel>
                               <DropdownMenuSeparator />
-                              <DropdownMenuItem disabled>Settings</DropdownMenuItem>
+                              <DropdownMenuItem asChild>
+                                <Link href="/settings">Settings</Link>
+                              </DropdownMenuItem>
                               <DropdownMenuItem disabled>Support</DropdownMenuItem>
                               <DropdownMenuSeparator />
                               <DropdownMenuItem disabled>Log out</DropdownMenuItem>

@@ -15,10 +15,10 @@ export const navItems = [
   { href: '/', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/income', label: 'Income', icon: TrendingUp },
   { href: '/expenses', label: 'Expenses', icon: TrendingDown },
-  { href: '/transfers', label: 'Transfers', icon: ArrowRightLeft }, // Added Transfers
+  { href: '/transfers', label: 'Transfers', icon: ArrowRightLeft },
   { href: '/categories', label: 'Categories', icon: Tags },
   { href: '/payment-methods', label: 'Payment Methods', icon: Wallet },
-  // { href: '/settings', label: 'Settings', icon: Settings }, // Example for future
+  { href: '/settings', label: 'Settings', icon: Settings },
 ];
 
 export function MainNavigation() {
