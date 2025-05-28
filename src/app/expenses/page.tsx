@@ -18,8 +18,8 @@ import { commonTranslations } from '@/lib/localization-utils';
 
 export default function ExpensesPage() {
   const { getFilteredTransactions } = useTransactions();
-  const { getUIText, selectedLanguage } = useLanguage();
-  const expenseTransactions = getFilteredTransactions({ type: 'expense' });
+  const { getUIText } = useLanguage(); // Removed selectedLanguage
+  
 
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [transactionToEdit, setTransactionToEdit] = useState<Transaction | null>(null);
@@ -28,6 +28,8 @@ export default function ExpensesPage() {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  const expenseTransactions = mounted ? getFilteredTransactions({ type: 'expense' }) : [];
 
   const handleOpenEditDialog = (transaction: Transaction) => {
     setTransactionToEdit(transaction);
@@ -47,13 +49,13 @@ export default function ExpensesPage() {
           <div className="md:col-span-1">
             <Card className="shadow-lg">
               <CardHeader><CardTitle className="text-xl">Add New Expense</CardTitle></CardHeader>
-              <CardContent><p>{commonTranslations.loading[selectedLanguage]}</p></CardContent>
+              <CardContent><p>{commonTranslations.loading['en']}</p></CardContent>
             </Card>
           </div>
           <div className="md:col-span-2">
             <Card className="shadow-lg">
               <CardHeader><CardTitle className="text-xl">Expense History</CardTitle></CardHeader>
-              <CardContent><p>{commonTranslations.loading[selectedLanguage]}</p></CardContent>
+              <CardContent><p>{commonTranslations.loading['en']}</p></CardContent>
             </Card>
           </div>
         </div>
