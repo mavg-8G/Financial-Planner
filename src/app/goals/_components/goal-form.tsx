@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
-import { format, parse } from 'date-fns'; // Added parse
+import { format, parse } from 'date-fns';
 import { es } from 'date-fns/locale'; 
 import { CalendarIcon, PlusCircle, Save } from 'lucide-react';
 
@@ -109,8 +109,8 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
       targetAmount: Number(data.targetAmount),
       targetDate: data.targetDate,
       description: data.description,
-      linkedAccountId: data.linkedAccountId || undefined, 
-      savingsCategoryId: data.savingsCategoryId || undefined, 
+      linkedAccountId: data.linkedAccountId === INTERNAL_NONE_SELECT_VALUE ? undefined : data.linkedAccountId || undefined, 
+      savingsCategoryId: data.savingsCategoryId === INTERNAL_NONE_SELECT_VALUE ? undefined : data.savingsCategoryId || undefined, 
     };
 
     let success = false;
@@ -208,8 +208,8 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
             <FormItem className="flex flex-col">
               <FormLabel>{targetDateLabel}</FormLabel>
               <Popover>
-                <PopoverTrigger asChild>
-                  <FormControl>
+                <FormControl>
+                  <PopoverTrigger asChild>
                     <Button
                       variant={"outline"}
                       className={cn(
@@ -222,12 +222,12 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
                       ) : mounted ? (
                         pickDatePlaceholder
                       ) : (
-                        "Pick a date" // Hardcoded English for SSR/initial client render
+                        "Pick a date" 
                       )}
                       <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                     </Button>
-                  </FormControl>
-                </PopoverTrigger>
+                  </PopoverTrigger>
+                </FormControl>
                 <PopoverContent className="w-auto p-0" align="start">
                   <Calendar
                     mode="single"
@@ -235,7 +235,7 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
                     onSelect={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : '')}
                     initialFocus
                     locale={selectedLanguage === 'es' ? es : undefined}
-                    disabled={(date) => date < new Date() && !isSameDay(date, new Date())} // Disable past dates, but not today
+                    disabled={(date) => date < new Date() && !isSameDay(date, new Date())} 
                   />
                 </PopoverContent>
               </Popover>
@@ -327,9 +327,9 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
   );
 }
 
-// Helper function to check if two dates are the same day (ignoring time)
 function isSameDay(date1: Date, date2: Date): boolean {
     return date1.getFullYear() === date2.getFullYear() &&
            date1.getMonth() === date2.getMonth() &&
            date1.getDate() === date2.getDate();
 }
+
