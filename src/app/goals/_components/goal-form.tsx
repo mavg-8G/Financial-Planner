@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
 import { format } from 'date-fns';
+import { es } from 'date-fns/locale'; // Import the Spanish locale
 import { CalendarIcon, PlusCircle, Save } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
