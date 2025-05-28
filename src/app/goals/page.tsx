@@ -24,7 +24,7 @@ import { commonTranslations } from '@/lib/localization-utils';
 
 export default function GoalsPage() {
   const { goals } = useGoals();
-  const { getUIText } = useLanguage();
+  const { getUIText, selectedLanguage } = useLanguage();
   const [mounted, setMounted] = useState(false);
 
   const [isAddGoalDialogOpen, setIsAddGoalDialogOpen] = useState(false);
@@ -47,17 +47,21 @@ export default function GoalsPage() {
   };
 
   if (!mounted) {
+    const loadingPageTitle = "Financial Goals";
+    const loadingButtonText = "Add New Goal";
+    const loadingCardTitle = "Loading Goals...";
+
     return (
       <div className="container mx-auto py-8 space-y-8">
         <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
-          <h1 className="text-3xl font-bold text-foreground">Financial Goals</h1>
+          <h1 className="text-3xl font-bold text-foreground">{loadingPageTitle}</h1>
           <Button disabled>
-            <PlusCircle className="mr-2 h-5 w-5" /> Add New Goal
+            <PlusCircle className="mr-2 h-5 w-5" /> {loadingButtonText}
           </Button>
         </div>
         <Card className="shadow-lg">
           <CardHeader>
-            <CardTitle className="text-center">Loading Goals...</CardTitle>
+            <CardTitle className="text-center">{loadingCardTitle}</CardTitle>
           </CardHeader>
           <CardContent>
             <Target className="mx-auto mt-4 h-16 w-16 text-muted-foreground/50" />
@@ -87,12 +91,14 @@ export default function GoalsPage() {
               <PlusCircle className="mr-2 h-5 w-5" /> {addNewGoalButtonText}
             </Button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className="w-[90vw] max-w-sm sm:max-w-md md:max-w-lg">
             <DialogHeader>
               <DialogTitle>{addDialogTitle}</DialogTitle>
               <DialogDescription>{addDialogDesc}</DialogDescription>
             </DialogHeader>
-            <GoalForm mode="add" onFormSubmitSuccess={handleFormSuccess} />
+            <ScrollArea className="max-h-[60vh] sm:max-h-[65vh] md:max-h-[70vh] pr-2">
+              <GoalForm mode="add" onFormSubmitSuccess={handleFormSuccess} />
+            </ScrollArea>
           </DialogContent>
         </Dialog>
       </div>
@@ -126,16 +132,18 @@ export default function GoalsPage() {
           setIsEditGoalDialogOpen(isOpen);
           if (!isOpen) setGoalToEdit(null);
         }}>
-          <DialogContent>
+          <DialogContent className="w-[90vw] max-w-sm sm:max-w-md md:max-w-lg">
             <DialogHeader>
               <DialogTitle>{editDialogTitle}</DialogTitle>
               <DialogDescription>{editDialogDesc}</DialogDescription>
             </DialogHeader>
-            <GoalForm 
-              mode="edit" 
-              goalToEdit={goalToEdit} 
-              onFormSubmitSuccess={handleFormSuccess} 
-            />
+            <ScrollArea className="max-h-[60vh] sm:max-h-[65vh] md:max-h-[70vh] pr-2">
+              <GoalForm 
+                mode="edit" 
+                goalToEdit={goalToEdit} 
+                onFormSubmitSuccess={handleFormSuccess} 
+              />
+            </ScrollArea>
           </DialogContent>
         </Dialog>
       )}

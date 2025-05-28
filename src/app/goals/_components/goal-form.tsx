@@ -56,7 +56,7 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
   const { addGoal, editGoal } = useGoals();
   const { toast } = useToast();
   const { convertFromUSD, selectedCurrency } = useCurrency();
-  const { getUIText } = useLanguage();
+  const { getUIText, selectedLanguage } = useLanguage();
   const { paymentMethods } = usePaymentMethods();
   const { expenseCategories } = useCategories();
   const [mounted, setMounted] = useState(false);
@@ -108,8 +108,8 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
       targetAmount: Number(data.targetAmount),
       targetDate: data.targetDate,
       description: data.description,
-      linkedAccountId: data.linkedAccountId || undefined, // Send undefined if empty
-      savingsCategoryId: data.savingsCategoryId || undefined, // Send undefined if empty
+      linkedAccountId: data.linkedAccountId || undefined, 
+      savingsCategoryId: data.savingsCategoryId || undefined, 
     };
 
     let success = false;
@@ -167,7 +167,7 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 py-4">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 p-1"> {/* Reduced padding */}
         <FormField
           control={form.control}
           name="name"
@@ -218,7 +218,7 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
                       disabled={!mounted}
                     >
                       {field.value && mounted ? (
-                        format(new Date(field.value), "PPP")
+                        format(new Date(field.value), "PPP", { locale: selectedLanguage === 'es' ? es : undefined })
                       ) : (
                         <span>{pickDatePlaceholder}</span>
                       )}
@@ -232,6 +232,7 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
                     selected={field.value ? new Date(field.value) : undefined}
                     onSelect={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : '')}
                     initialFocus
+                    locale={selectedLanguage === 'es' ? es : undefined}
                   />
                 </PopoverContent>
               </Popover>
@@ -252,7 +253,7 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
               >
                 <FormControl>
                   <SelectTrigger>
-                    <SelectValue placeholder={!mounted ? commonTranslations.loading[getUIText({en:'en',es:'es'})] : (paymentMethods.length > 0 ? selectAccountPlaceholder : noAccountsPlaceholder) } />
+                    <SelectValue placeholder={!mounted ? commonTranslations.loading[selectedLanguage] : (paymentMethods.length > 0 ? selectAccountPlaceholder : noAccountsPlaceholder) } />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
@@ -281,7 +282,7 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
               >
                 <FormControl>
                   <SelectTrigger>
-                    <SelectValue placeholder={!mounted ? commonTranslations.loading[getUIText({en:'en',es:'es'})] : (expenseCategories.length > 0 ? selectCategoryPlaceholder : noCategoriesPlaceholder) } />
+                    <SelectValue placeholder={!mounted ? commonTranslations.loading[selectedLanguage] : (expenseCategories.length > 0 ? selectCategoryPlaceholder : noCategoriesPlaceholder) } />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
@@ -322,4 +323,3 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
     </Form>
   );
 }
-
