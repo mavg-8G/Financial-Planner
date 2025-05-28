@@ -24,6 +24,13 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import type { Goal } from '@/lib/types';
 import { GoalSchema } from '@/lib/schemas';
@@ -31,6 +38,8 @@ import { cn } from '@/lib/utils';
 import { useGoals } from '@/contexts/goal-provider';
 import { useCurrency } from '@/contexts/currency-provider';
 import { useLanguage } from '@/contexts/language-provider';
+import { usePaymentMethods } from '@/contexts/payment-method-provider';
+import { useCategories } from '@/contexts/category-provider';
 import { commonTranslations } from '@/lib/localization-utils';
 
 interface GoalFormProps {
@@ -46,6 +55,8 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
   const { toast } = useToast();
   const { convertFromUSD, selectedCurrency } = useCurrency();
   const { getUIText } = useLanguage();
+  const { paymentMethods } = usePaymentMethods();
+  const { expenseCategories } = useCategories();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -54,11 +65,13 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
 
   const form = useForm<GoalFormData>({
     resolver: zodResolver(GoalSchema),
-    defaultValues: { // Initialize with default values
+    defaultValues: {
       name: '',
       targetAmount: 0,
       targetDate: format(new Date(), 'yyyy-MM-dd'),
       description: '',
+      linkedAccountId: '',
+      savingsCategoryId: '',
     }
   });
 
@@ -70,13 +83,17 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
         targetAmount: displayTargetAmount,
         targetDate: format(new Date(goalToEdit.targetDate), 'yyyy-MM-dd'),
         description: goalToEdit.description || '',
+        linkedAccountId: goalToEdit.linkedAccountId || '',
+        savingsCategoryId: goalToEdit.savingsCategoryId || '',
       });
     } else {
-      form.reset({ // This will still apply if mode switches back to 'add' or for explicit reset
+      form.reset({
         name: '',
         targetAmount: 0,
         targetDate: format(new Date(), 'yyyy-MM-dd'),
         description: '',
+        linkedAccountId: '',
+        savingsCategoryId: '',
       });
     }
   }, [mode, goalToEdit, form.reset, convertFromUSD, selectedCurrency.code]);
@@ -86,9 +103,11 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
 
     const goalDataPayload = {
       name: data.name,
-      targetAmount: Number(data.targetAmount), // Handled by provider for currency conversion
-      targetDate: data.targetDate, // Use data.targetDate directly, as form.reset sets it in yyyy-MM-dd
+      targetAmount: Number(data.targetAmount),
+      targetDate: data.targetDate,
       description: data.description,
+      linkedAccountId: data.linkedAccountId || undefined, // Send undefined if empty
+      savingsCategoryId: data.savingsCategoryId || undefined, // Send undefined if empty
     };
 
     let success = false;
@@ -97,11 +116,11 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
     } else {
       success = addGoal(goalDataPayload);
     }
-    
+
     if (success) {
       toast({
         title: getUIText(commonTranslations.success),
-        description: mode === 'add' 
+        description: mode === 'add'
           ? getUIText({ en: `Goal "${data.name}" added.`, es: `Meta "${data.name}" añadida.` })
           : getUIText({ en: `Goal "${data.name}" updated.`, es: `Meta "${data.name}" actualizada.` }),
       });
@@ -109,16 +128,18 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
         onFormSubmitSuccess();
       }
       if (mode === 'add') {
-        form.reset({ // Reset to initial defaults for 'add' mode
+        form.reset({
           name: '',
           targetAmount: 0,
           targetDate: format(new Date(), 'yyyy-MM-dd'),
           description: '',
+          linkedAccountId: '',
+          savingsCategoryId: '',
         });
       }
     }
   };
-  
+
   const formDisabled = !mounted;
 
   const addGoalText = getUIText({ en: 'Add Goal', es: 'Añadir Meta' });
@@ -134,7 +155,12 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
   const pickDatePlaceholder = getUIText({ en: "Pick a date", es: "Elige una fecha" });
   const descriptionLabel = getUIText({ en: "Description (Optional)", es: "Descripción (Opcional)" });
   const descriptionPlaceholder = getUIText({ en: "e.g., Details about the trip or purchase", es: "Ej: Detalles sobre el viaje o la compra" });
-
+  const linkedAccountLabel = getUIText({ en: "Linked Account (Optional)", es: "Cuenta Vinculada (Opcional)" });
+  const selectAccountPlaceholder = getUIText({ en: "Select an account", es: "Selecciona una cuenta" });
+  const noAccountsPlaceholder = getUIText({ en: "No balance accounts available", es: "No hay cuentas de saldo disponibles" });
+  const savingsCategoryLabel = getUIText({ en: "Savings Category (Optional)", es: "Categoría de Ahorro (Opcional)" });
+  const selectCategoryPlaceholder = getUIText({ en: "Select an expense category", es: "Selecciona una categoría de gasto" });
+  const noCategoriesPlaceholder = getUIText({ en: "No expense categories available", es: "No hay categorías de gasto disponibles" });
 
   return (
     <Form {...form}>
@@ -159,14 +185,12 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
             <FormItem>
               <FormLabel>{targetAmountLabel} ({selectedCurrency.symbol})</FormLabel>
               <FormControl>
-                <Input 
-                  type="number" 
-                  placeholder="0.00" 
-                  {...field} 
-                  // If defaultValues are set in useForm, field.value should not be undefined.
-                  // This logic handles showing placeholder for 0 in add mode.
+                <Input
+                  type="number"
+                  placeholder="0.00"
+                  {...field}
                   value={field.value === 0 && mode === 'add' ? '' : String(field.value)}
-                  onChange={e => field.onChange(parseFloat(e.target.value) || 0)} 
+                  onChange={e => field.onChange(parseFloat(e.target.value) || 0)}
                 />
               </FormControl>
               <FormMessage />
@@ -205,11 +229,67 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
                     selected={field.value ? new Date(field.value) : undefined}
                     onSelect={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : '')}
                     initialFocus
-                    // You might want to disable past dates for targetDate
-                    // disabled={(date) => date < new Date() || date < new Date("1900-01-01")} 
                   />
                 </PopoverContent>
               </Popover>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="linkedAccountId"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>{linkedAccountLabel}</FormLabel>
+              <Select
+                onValueChange={field.onChange}
+                value={field.value}
+                disabled={!mounted || paymentMethods.length === 0}
+              >
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue placeholder={!mounted ? commonTranslations.loading[getUIText({en:'en',es:'es'})] : (paymentMethods.length > 0 ? selectAccountPlaceholder : noAccountsPlaceholder) } />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  <SelectItem value="">{getUIText({en: "None", es: "Ninguna"})}</SelectItem>
+                  {paymentMethods.map((pm) => (
+                    <SelectItem key={pm.id} value={pm.id}>
+                      {pm.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="savingsCategoryId"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>{savingsCategoryLabel}</FormLabel>
+              <Select
+                onValueChange={field.onChange}
+                value={field.value}
+                disabled={!mounted || expenseCategories.length === 0}
+              >
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue placeholder={!mounted ? commonTranslations.loading[getUIText({en:'en',es:'es'})] : (expenseCategories.length > 0 ? selectCategoryPlaceholder : noCategoriesPlaceholder) } />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  <SelectItem value="">{getUIText({en: "None", es: "Ninguna"})}</SelectItem>
+                  {expenseCategories.map((cat) => (
+                    <SelectItem key={cat} value={cat}>
+                      {cat}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               <FormMessage />
             </FormItem>
           )}
@@ -221,10 +301,10 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
             <FormItem>
               <FormLabel>{descriptionLabel}</FormLabel>
               <FormControl>
-                <Textarea 
+                <Textarea
                   placeholder={descriptionPlaceholder}
-                  {...field} 
-                  value={field.value ?? ''} // Ensures value is always a string
+                  {...field}
+                  value={field.value ?? ''}
                 />
               </FormControl>
               <FormMessage />

@@ -34,7 +34,7 @@ export const TransferSchema = z.object({
   description: z.string().optional(),
 }).refine(data => data.fromPaymentMethodId !== data.toPaymentMethodId, {
   message: "Source and destination accounts cannot be the same.",
-  path: ["toPaymentMethodId"], 
+  path: ["toPaymentMethodId"],
 });
 
 export const GoalSchema = z.object({
@@ -42,4 +42,7 @@ export const GoalSchema = z.object({
   targetAmount: z.coerce.number().positive({ message: 'Target amount must be positive.' }),
   targetDate: z.string().min(1, { message: 'Target date is required.' }),
   description: z.string().optional(),
+  linkedAccountId: z.string().optional(),
+  savingsCategoryId: z.string().optional(),
 });
+

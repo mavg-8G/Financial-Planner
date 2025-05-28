@@ -24,7 +24,7 @@ export interface Transaction {
   category: string;
   date: string; // ISO string format YYYY-MM-DD
   description?: string;
-  paymentMethodId: string; 
+  paymentMethodId: string;
 }
 
 export interface Transfer {
@@ -44,5 +44,7 @@ export interface Goal {
   currentAmount: number; // Stored in USD
   targetDate: string; // ISO string format YYYY-MM-DD
   description?: string;
-  // linkedAccountId?: string; // For future use
+  linkedAccountId?: string; // ID of the PaymentMethod/Balance Account
+  savingsCategoryId?: string; // Name of the expense category for savings contributions
 }
+

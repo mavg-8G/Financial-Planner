@@ -3,7 +3,7 @@
 import type React from 'react';
 import { format, differenceInDays, differenceInMonths, differenceInYears } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Target, Pencil, Trash2, CalendarDays } from 'lucide-react';
+import { Target, Pencil, Trash2, CalendarDays, Landmark, Tag } from 'lucide-react'; // Added Landmark, Tag
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -22,6 +22,7 @@ import type { Goal } from '@/lib/types';
 import { useCurrency } from '@/contexts/currency-provider';
 import { useLanguage } from '@/contexts/language-provider';
 import { useGoals } from '@/contexts/goal-provider';
+import { usePaymentMethods } from '@/contexts/payment-method-provider'; // Added
 import { commonTranslations } from '@/lib/localization-utils';
 
 interface GoalListItemProps {
@@ -35,7 +36,7 @@ function formatTimeRemaining(targetDate: Date, lang: string, getUIText: Function
 
   const years = differenceInYears(targetDate, now);
   const months = differenceInMonths(targetDate, now) % 12;
-  const days = differenceInDays(targetDate, now) % ( (years > 0 || months > 0) ? 30 : 365 ); // Approximate days
+  const days = differenceInDays(targetDate, now) % ( (years > 0 || months > 0) ? 30 : 365 );
 
   let parts = [];
   if (years > 0) parts.push(`${years} ${years === 1 ? getUIText({en:'year',es:'año'}) : getUIText({en:'years',es:'años'})}`);
@@ -51,10 +52,13 @@ export function GoalListItem({ goal, onEdit }: GoalListItemProps) {
   const { formatCurrency } = useCurrency();
   const { getUIText, selectedLanguage } = useLanguage();
   const { deleteGoal } = useGoals();
+  const { getPaymentMethodName } = usePaymentMethods(); // Added
 
   const formattedTargetDate = format(new Date(goal.targetDate), 'PPP', { locale: selectedLanguage === 'es' ? es : undefined });
   const progressPercentage = goal.targetAmount > 0 ? (goal.currentAmount / goal.targetAmount) * 100 : 0;
   const timeRemaining = formatTimeRemaining(new Date(goal.targetDate), selectedLanguage, getUIText);
+
+  const linkedAccountName = goal.linkedAccountId ? getPaymentMethodName(goal.linkedAccountId) : null;
 
   const handleDelete = () => {
     deleteGoal(goal.id);
@@ -87,10 +91,26 @@ export function GoalListItem({ goal, onEdit }: GoalListItemProps) {
           </div>
         </div>
         <Progress value={progressPercentage} aria-label={`${getUIText({ en: 'Progress towards goal', es: 'Progreso hacia la meta' })} ${goal.name}, ${progressPercentage.toFixed(0)}%`} className="h-3" />
-        <div className="text-xs text-muted-foreground flex items-center justify-between">
+        <div className="text-xs text-muted-foreground flex items-center justify-between flex-wrap gap-y-1">
           <span className="flex items-center"><CalendarDays className="h-3 w-3 mr-1" />{formattedTargetDate}</span>
           <span>{timeRemaining}</span>
         </div>
+         {(linkedAccountName || goal.savingsCategoryId) && (
+          <div className="text-xs text-muted-foreground space-y-0.5 pt-2">
+            {linkedAccountName && (
+              <div className="flex items-center">
+                <Landmark className="h-3 w-3 mr-1.5 text-muted-foreground/80" />
+                <span>{getUIText({ en: "Linked Account:", es: "Cuenta Vinculada:" })} {linkedAccountName}</span>
+              </div>
+            )}
+            {goal.savingsCategoryId && (
+              <div className="flex items-center">
+                <Tag className="h-3 w-3 mr-1.5 text-muted-foreground/80" />
+                <span>{getUIText({ en: "Savings Category:", es: "Categoría de Ahorro:" })} {goal.savingsCategoryId}</span>
+              </div>
+            )}
+          </div>
+        )}
       </CardContent>
       <CardFooter className="border-t pt-4 mt-auto">
         <div className="flex w-full justify-end gap-2">
@@ -128,3 +148,4 @@ export function GoalListItem({ goal, onEdit }: GoalListItemProps) {
     </Card>
   );
 }
+

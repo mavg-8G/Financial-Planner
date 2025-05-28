@@ -28,7 +28,7 @@ export const GoalProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [goals, setGoals] = useLocalStorage<Goal[]>(LOCAL_STORAGE_KEYS.FINANCIAL_GOALS, []);
 
   const addGoal = useCallback((goalDataInSelectedCurrency: Omit<Goal, 'id' | 'currentAmount'>): boolean => {
-    const { name, targetAmount, targetDate, description } = goalDataInSelectedCurrency;
+    const { name, targetAmount, targetDate, description, linkedAccountId, savingsCategoryId } = goalDataInSelectedCurrency;
 
     if (!name.trim()) {
       toast({ title: getUIText({ en: 'Error', es: 'Error' }), description: getUIText({ en: 'Goal name cannot be empty.', es: 'El nombre de la meta no puede estar vacío.' }), variant: 'destructive' });
@@ -48,6 +48,8 @@ export const GoalProvider: React.FC<{ children: React.ReactNode }> = ({ children
       currentAmount: 0, // Initial current amount is 0
       targetDate: formatISO(new Date(targetDate), { representation: 'date' }),
       description: description?.trim() || undefined,
+      linkedAccountId: linkedAccountId || undefined,
+      savingsCategoryId: savingsCategoryId || undefined,
     };
     setGoals(prev => [...prev, newGoal].sort((a, b) => new Date(a.targetDate).getTime() - new Date(b.targetDate).getTime()));
     toast({ title: getUIText({ en: 'Goal Added', es: 'Meta Añadida' }), description: getUIText({ en: `Goal "${newGoal.name}" has been successfully added.`, es: `La meta "${newGoal.name}" ha sido añadida exitosamente.` }) });
@@ -61,7 +63,7 @@ export const GoalProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return false;
     }
 
-    const { name, targetAmount, targetDate, description } = updatedGoalDataInSelectedCurrency;
+    const { name, targetAmount, targetDate, description, linkedAccountId, savingsCategoryId } = updatedGoalDataInSelectedCurrency;
     const trimmedNewName = name.trim();
 
     if (!trimmedNewName) {
@@ -84,6 +86,8 @@ export const GoalProvider: React.FC<{ children: React.ReactNode }> = ({ children
               targetAmount: targetAmountInUSD,
               targetDate: formatISO(new Date(targetDate), { representation: 'date' }),
               description: description?.trim() || undefined,
+              linkedAccountId: linkedAccountId || undefined,
+              savingsCategoryId: savingsCategoryId || undefined,
             }
           : g
       ).sort((a, b) => new Date(a.targetDate).getTime() - new Date(b.targetDate).getTime())
@@ -124,3 +128,4 @@ export const useGoals = () => {
   }
   return context;
 };
+
