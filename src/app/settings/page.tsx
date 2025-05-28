@@ -1,7 +1,7 @@
 
 "use client";
 import type React from 'react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react'; // Added useEffect
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -20,7 +20,7 @@ import { useTransactions } from '@/contexts/transactions-provider';
 import { useCategories } from '@/contexts/category-provider';
 import { usePaymentMethods } from '@/contexts/payment-method-provider';
 import { useTransfers } from '@/contexts/transfer-provider';
-import { popularCurrencies, APP_LANGUAGES, LOCAL_STORAGE_KEYS, type AppLanguageCode } from '@/lib/constants';
+import { popularCurrencies, APP_LANGUAGES, type AppLanguageCode } from '@/lib/constants';
 import { convertToCSV, downloadCSV } from '@/lib/export-utils';
 import { parseCSVToObjects } from '@/lib/import-utils';
 import { useToast } from '@/hooks/use-toast';
@@ -58,6 +58,11 @@ export default function SettingsPage() {
   const [isImportConfirmOpen, setIsImportConfirmOpen] = useState(false);
   const [filesToImport, setFilesToImport] = useState<{ [key in FileType]?: File }>({});
   const [isDeleteAllConfirmOpen, setIsDeleteAllConfirmOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
 
   const handleRateChange = (code: string, value: string) => {
@@ -73,7 +78,7 @@ export default function SettingsPage() {
     setSelectedLanguage(newLang);
     toast({
       title: getUIText({ en: "Language Preference Updated", es: "Preferencia de Idioma Actualizada" }),
-      description: getUIText({ en: `Selected language: ${APP_LANGUAGES.find(l => l.code === newLang)?.name}. Note: This is currently a UI placeholder and does not translate the app.`, es: `Idioma seleccionado: ${APP_LANGUAGES.find(l => l.code === newLang)?.name}. Nota: Actualmente esto es un marcador de posición y no traduce la aplicación.` }),
+      description: getUIText({ en: `Selected language: ${APP_LANGUAGES.find(l => l.code === newLang)?.name}.`, es: `Idioma seleccionado: ${APP_LANGUAGES.find(l => l.code === newLang)?.name}.` }),
     });
   };
 
@@ -252,6 +257,23 @@ export default function SettingsPage() {
     { labelKey: { en: "Transfers (transfers.csv)", es: "Transferencias (transfers.csv)" }, fileType: "transfers", id: "import-transfers-file" },
   ];
 
+  if (!mounted) {
+    return (
+      <div className="container mx-auto py-8 space-y-8">
+        <h1 className="text-3xl font-bold text-foreground">Settings</h1>
+        <Card className="shadow-lg">
+          <CardHeader>
+            <CardTitle className="text-xl">Preferences</CardTitle>
+            <CardDescription>Manage your application preferences.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <p>{commonTranslations.loading['en']}</p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   const pageTitle = getUIText({ en: "Settings", es: "Configuración" });
   const preferencesTitle = getUIText({ en: "Preferences", es: "Preferencias" });
   const prefDesc = getUIText({ en: "Manage your application preferences.", es: "Gestiona las preferencias de tu aplicación." });
@@ -264,7 +286,6 @@ export default function SettingsPage() {
   const languageTitle = getUIText({ en: "Language", es: "Idioma" });
   const appLangLabel = getUIText({ en: "Application Language", es: "Idioma de la Aplicación" });
   const appLangDesc = getUIText({ en: "Select your preferred language.", es: "Selecciona tu idioma preferido." });
-  const langPlaceholderNote = getUIText({ en: "Note: Language selection is currently a UI placeholder. It does not yet translate the application content. Full internationalization is a future enhancement.", es: "Nota: La selección de idioma es actualmente un marcador de posición. Todavía no traduce el contenido de la aplicación. La internacionalización completa es una mejora futura." });
   const dataMgmtTitle = getUIText({ en: "Data Management", es: "Gestión de Datos" });
   const exportDataLabel = getUIText({ en: "Export Data", es: "Exportar Datos" });
   const exportDataDesc = getUIText({ en: "Export your financial data to individual CSV files. Monetary values are in USD.", es: "Exporta tus datos financieros a archivos CSV individuales. Los valores monetarios están en USD." });
@@ -280,7 +301,7 @@ export default function SettingsPage() {
   const confirmImportDesc = getUIText({ en: "You are about to PERMANENTLY DELETE ALL existing application data and replace it with data from the selected CSV files. This action CANNOT BE UNDONE. Are you absolutely sure you want to proceed?", es: "Estás a punto de ELIMINAR PERMANENTEMENTE TODOS los datos existentes de la aplicación y reemplazarlos con los datos de los archivos CSV seleccionados. Esta acción NO SE PUEDE DESHACER. ¿Estás absolutamente seguro de que quieres continuar?" });
   const confirmImportAction = getUIText({ en: "Yes, Delete All Data and Import", es: "Sí, Eliminar Todos los Datos e Importar" });
   const confirmDeleteTitle = getUIText({ en: "Confirm Delete All Financial Data", es: "Confirmar Eliminación de Todos los Datos Financieros" });
-  const confirmDeleteDesc = getUIText({ en: "You are about to PERMANENTLY DELETE all your financial data including: transactions, categories, balance accounts, and transfers. Your application settings (like default currency, conversion rates, and theme) will NOT be affected. This action CANNOT BE UNDONE. Are you absolutely sure you want to proceed?", es: "Estás a punto de ELIMINAR PERMANENTEMENTE todos tus datos financieros, incluyendo: transacciones, categorías, cuentas de saldo y transferencias. Las configuraciones de tu aplicación (como moneda predeterminada, tasas de conversión y tema) NO se verán afectadas. Esta acción NO SE PUEDE DESHACER. ¿Estás absolutamente seguro de que quieres continuar?" });
+  const confirmDeleteDesc = getUIText({ en: "You are about to PERMANENTLY DELETE all your financial data including: transactions, categories, balance accounts, and transfers. Your application settings (like default currency, conversion rates, and theme) will NOT be affected. This action CANNOT BE UNDONE. Are you absolutely sure you want to proceed?", es: "Estás a punto de ELIMINAR PERMANENTEMENTE todos tus datos financieros, incluyendo: transacciones, categorías, cuentas de saldo y transferencias. Las configuraciones de tu aplicación (como moneda predeterminada, tasas de conversión y tema) NO se verán afectadas. Esta acción no se puede deshacer. ¿Estás absolutamente seguro de que quieres continuar?" });
   const confirmDeleteAction = getUIText({ en: "Yes, Delete All Financial Data", es: "Sí, Eliminar Todos los Datos Financieros" });
 
 
@@ -380,9 +401,6 @@ export default function SettingsPage() {
                   </SelectContent>
                 </Select>
               </div>
-              <p className="text-xs text-muted-foreground mt-2 px-1">
-                {langPlaceholderNote}
-              </p>
           </div>
         </CardContent>
       </Card>
@@ -500,3 +518,5 @@ export default function SettingsPage() {
     </div>
   );
 }
+
+    
