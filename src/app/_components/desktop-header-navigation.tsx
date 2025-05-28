@@ -6,15 +6,21 @@ import { usePathname } from 'next/navigation';
 import { navItems } from './main-navigation';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/contexts/language-provider';
+import { useState, useEffect } from 'react';
 
 export function DesktopHeaderNavigation() {
   const pathname = usePathname();
   const { selectedLanguage } = useLanguage();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   return (
     <nav className="hidden md:flex items-center gap-1">
       {navItems.map((item) => {
-        const label = item.label[selectedLanguage] || item.label['en'];
+        const label = mounted ? (item.label[selectedLanguage] || item.label['en']) : item.label['en'];
         return (
           <Link
             key={item.href}

@@ -11,6 +11,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/contexts/language-provider';
 import type { AppLanguageCode } from '@/lib/constants';
+import { useState, useEffect } from 'react';
 
 interface NavItem {
   href: string;
@@ -32,16 +33,23 @@ export const navItems: NavItem[] = [
 export function MainNavigation() {
   const pathname = usePathname();
   const { selectedLanguage } = useLanguage();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   return (
     <SidebarMenu>
-      {navItems.map((item) => (
+      {navItems.map((item) => {
+        const currentLabel = mounted ? (item.label[selectedLanguage] || item.label['en']) : item.label['en'];
+        return (
         <SidebarMenuItem key={item.href}>
           <Link href={item.href} passHref legacyBehavior>
             <SidebarMenuButton
               asChild
               isActive={pathname === item.href || (pathname.startsWith(item.href) && item.href !== '/')}
-              tooltip={{ children: item.label[selectedLanguage] || item.label['en'], className: "capitalize"}}
+              tooltip={{ children: currentLabel, className: "capitalize"}}
               className={cn(
                 "justify-start",
                  (pathname === item.href || (pathname.startsWith(item.href) && item.href !== '/')) && "bg-sidebar-accent text-sidebar-accent-foreground"
@@ -49,12 +57,13 @@ export function MainNavigation() {
             >
               <a>
                 <item.icon className="h-5 w-5" />
-                <span>{item.label[selectedLanguage] || item.label['en']}</span>
+                <span>{currentLabel}</span>
               </a>
             </SidebarMenuButton>
           </Link>
         </SidebarMenuItem>
-      ))}
+        );
+      })}
     </SidebarMenu>
   );
 }
