@@ -4,8 +4,8 @@ import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
-import { format } from 'date-fns';
-import { es } from 'date-fns/locale'; // Import the Spanish locale
+import { format, parse } from 'date-fns'; // Added parse
+import { es } from 'date-fns/locale'; 
 import { CalendarIcon, PlusCircle, Save } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -84,7 +84,7 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
       form.reset({
         name: goalToEdit.name,
         targetAmount: displayTargetAmount,
-        targetDate: format(new Date(goalToEdit.targetDate), 'yyyy-MM-dd'),
+        targetDate: format(parse(goalToEdit.targetDate, 'yyyy-MM-dd', new Date()), 'yyyy-MM-dd'),
         description: goalToEdit.description || '',
         linkedAccountId: goalToEdit.linkedAccountId || '',
         savingsCategoryId: goalToEdit.savingsCategoryId || '',
@@ -216,10 +216,11 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
                         "w-full pl-3 text-left font-normal",
                         !field.value && "text-muted-foreground"
                       )}
-                      // Removed disabled={!mounted} to ensure trigger is always active
                     >
-                      {mounted ? (
-                        field.value ? format(new Date(field.value), "PPP", { locale: selectedLanguage === 'es' ? es : undefined }) : pickDatePlaceholder
+                      {mounted && field.value ? (
+                        format(parse(field.value, 'yyyy-MM-dd', new Date()), "PPP", { locale: selectedLanguage === 'es' ? es : undefined })
+                      ) : mounted ? (
+                        pickDatePlaceholder
                       ) : (
                         "Pick a date" // Hardcoded English for SSR/initial client render
                       )}
@@ -230,10 +231,11 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
                 <PopoverContent className="w-auto p-0" align="start">
                   <Calendar
                     mode="single"
-                    selected={field.value ? new Date(field.value) : undefined}
+                    selected={field.value ? parse(field.value, 'yyyy-MM-dd', new Date()) : undefined}
                     onSelect={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : '')}
                     initialFocus
                     locale={selectedLanguage === 'es' ? es : undefined}
+                    disabled={(date) => date < new Date() && !isSameDay(date, new Date())} // Disable past dates, but not today
                   />
                 </PopoverContent>
               </Popover>
@@ -323,4 +325,11 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
       </form>
     </Form>
   );
+}
+
+// Helper function to check if two dates are the same day (ignoring time)
+function isSameDay(date1: Date, date2: Date): boolean {
+    return date1.getFullYear() === date2.getFullYear() &&
+           date1.getMonth() === date2.getMonth() &&
+           date1.getDate() === date2.getDate();
 }

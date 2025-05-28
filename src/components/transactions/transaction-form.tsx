@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
-import { format } from 'date-fns';
+import { format, parse } from 'date-fns'; // Added parse
 import { CalendarIcon, PlusCircle, Save } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -40,6 +40,7 @@ import { usePaymentMethods } from '@/contexts/payment-method-provider';
 import { useCurrency } from '@/contexts/currency-provider';
 import { useLanguage } from '@/contexts/language-provider';
 import { commonTranslations } from '@/lib/localization-utils';
+import { es } from 'date-fns/locale';
 
 interface TransactionFormProps {
   type: TransactionType; 
@@ -56,7 +57,7 @@ export function TransactionForm({ type, mode, transactionToEdit, onFormSubmitSuc
   const { paymentMethods } = usePaymentMethods();
   const { toast } = useToast();
   const { convertFromUSD, selectedCurrency } = useCurrency();
-  const { getUIText } = useLanguage();
+  const { getUIText, selectedLanguage } = useLanguage();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -69,6 +70,14 @@ export function TransactionForm({ type, mode, transactionToEdit, onFormSubmitSuc
 
   const form = useForm<FormData>({
     resolver: zodResolver(schema),
+    defaultValues: { // Ensure all fields have initial defined values
+      type: type,
+      amount: 0,
+      category: '', // Will be set in useEffect if categories exist
+      date: format(new Date(), 'yyyy-MM-dd'),
+      description: '',
+      paymentMethodId: '', // Will be set in useEffect if paymentMethods exist
+    },
   });
 
   useEffect(() => {
@@ -78,7 +87,7 @@ export function TransactionForm({ type, mode, transactionToEdit, onFormSubmitSuc
         type: transactionToEdit.type,
         amount: displayAmount,
         category: transactionToEdit.category,
-        date: format(new Date(transactionToEdit.date), 'yyyy-MM-dd'),
+        date: format(parse(transactionToEdit.date, 'yyyy-MM-dd', new Date()), 'yyyy-MM-dd'),
         description: transactionToEdit.description || '',
         paymentMethodId: transactionToEdit.paymentMethodId,
       });
@@ -164,16 +173,18 @@ export function TransactionForm({ type, mode, transactionToEdit, onFormSubmitSuc
     }
   };
 
-  const disableFormDueToMissingData = categories.length === 0 || paymentMethods.length === 0;
+  const disableFormDueToMissingData = !mounted || categories.length === 0 || paymentMethods.length === 0;
   let disabledMessage = "";
-  if (categories.length === 0 && paymentMethods.length === 0) {
-    disabledMessage = getUIText({ en: "Please add categories and balance accounts.", es: "Por favor, añade categorías y cuentas de saldo." });
-  } else if (categories.length === 0) {
-    disabledMessage = getUIText({ en: "Please add categories in the 'Categories' section.", es: "Por favor, añade categorías en la sección 'Categorías'." });
-  } else if (paymentMethods.length === 0) {
-    disabledMessage = getUIText({ en: "Please add balance accounts in the 'Balance' section.", es: "Por favor, añade cuentas de saldo en la sección 'Cuentas'." });
+  if (mounted) {
+    if (categories.length === 0 && paymentMethods.length === 0) {
+      disabledMessage = getUIText({ en: "Please add categories and balance accounts.", es: "Por favor, añade categorías y cuentas de saldo." });
+    } else if (categories.length === 0) {
+      disabledMessage = getUIText({ en: "Please add categories in the 'Categories' section.", es: "Por favor, añade categorías en la sección 'Categorías'." });
+    } else if (paymentMethods.length === 0) {
+      disabledMessage = getUIText({ en: "Please add balance accounts in the 'Balance' section.", es: "Por favor, añade cuentas de saldo en la sección 'Cuentas'." });
+    }
   }
-
+  
   const formDisabled = !mounted || disableFormDueToMissingData;
 
   const addIncomeText = getUIText({ en: 'Add Income', es: 'Añadir Ingreso' });
@@ -321,7 +332,7 @@ export function TransactionForm({ type, mode, transactionToEdit, onFormSubmitSuc
                       disabled={!mounted}
                     >
                       {field.value && mounted ? (
-                        format(new Date(field.value), "PPP")
+                        format(parse(field.value, 'yyyy-MM-dd', new Date()), "PPP", {locale: selectedLanguage === 'es' ? es : undefined})
                       ) : (
                         <span>{pickDatePlaceholder}</span>
                       )}
@@ -332,10 +343,11 @@ export function TransactionForm({ type, mode, transactionToEdit, onFormSubmitSuc
                 <PopoverContent className="w-auto p-0" align="start">
                   <Calendar
                     mode="single"
-                    selected={field.value ? new Date(field.value) : undefined}
+                    selected={field.value ? parse(field.value, 'yyyy-MM-dd', new Date()) : undefined}
                     onSelect={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : '')}
                     initialFocus
                     disabled={(date) => date > new Date() || date < new Date("1900-01-01")}
+                    locale={selectedLanguage === 'es' ? es : undefined}
                   />
                 </PopoverContent>
               </Popover>
