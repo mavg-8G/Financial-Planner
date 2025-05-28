@@ -47,13 +47,15 @@ export default function SettingsPage() {
   } = useCurrency();
   const { toast } = useToast();
 
-  const { transactions, replaceAllTransactions } = useTransactions();
-  const { incomeCategories, expenseCategories, replaceAllCategories } = useCategories();
-  const { paymentMethods, replaceAllPaymentMethods } = usePaymentMethods();
-  const { transfers, replaceAllTransfers } = useTransfers();
+  const { transactions, replaceAllTransactions, deleteAllTransactions } = useTransactions();
+  const { incomeCategories, expenseCategories, replaceAllCategories, resetAllCategoriesToDefaults } = useCategories();
+  const { paymentMethods, replaceAllPaymentMethods, resetAllPaymentMethodsToDefaults } = usePaymentMethods();
+  const { transfers, replaceAllTransfers, deleteAllTransfers } = useTransfers();
 
   const [isImportConfirmOpen, setIsImportConfirmOpen] = useState(false);
   const [filesToImport, setFilesToImport] = useState<{ [key in FileType]?: File }>({});
+  const [isDeleteAllConfirmOpen, setIsDeleteAllConfirmOpen] = useState(false);
+
 
   const handleRateChange = (code: string, value: string) => {
     const rate = parseFloat(value);
@@ -176,9 +178,6 @@ export default function SettingsPage() {
           paymentMethodId: String(obj.paymentMethodId),
         }));
         replaceAllTransactions(typedTransactions);
-        // IMPORTANT: After replacing transactions, balances of payment methods are NOT automatically recalculated by this basic import.
-        // A full import would need to iterate through all imported transactions and update balances.
-        // This is a known limitation of this current implementation.
         toast({ title: "Manual Balance Recalculation Needed", description: "Transactions imported. Balance account current balances were not automatically updated and may be incorrect. Future imports may improve this.", variant: "default", duration: 10000 });
       }
       
@@ -216,12 +215,23 @@ export default function SettingsPage() {
       });
     }
     setFilesToImport({}); // Clear selected files
-     // Clear file input elements visually
     (document.getElementById('import-transactions-file') as HTMLInputElement).value = '';
     (document.getElementById('import-income-categories-file') as HTMLInputElement).value = '';
     (document.getElementById('import-expense-categories-file') as HTMLInputElement).value = '';
     (document.getElementById('import-balance-accounts-file') as HTMLInputElement).value = '';
     (document.getElementById('import-transfers-file') as HTMLInputElement).value = '';
+  };
+
+  const handleDeleteAllDataConfirmed = () => {
+    deleteAllTransactions();
+    resetAllCategoriesToDefaults();
+    resetAllPaymentMethodsToDefaults();
+    deleteAllTransfers();
+    setIsDeleteAllConfirmOpen(false);
+    toast({
+      title: "All Data Deleted",
+      description: "All financial data has been cleared and reset to defaults where applicable.",
+    });
   };
 
   const fileInputFields: { label: string; fileType: FileType; id: string }[] = [
@@ -276,6 +286,7 @@ export default function SettingsPage() {
                 <p className="text-xs text-muted-foreground mb-3 px-1">
                   Define how many units of each currency are equivalent to 1 US Dollar.
                   These rates are used to display values in your selected default currency.
+                  Saved values are always in USD.
                 </p>
                 <div className="grid gap-4 md:grid-cols-2">
                   {popularCurrencies.filter(c => c.code !== 'USD').map(currency => (
@@ -368,9 +379,16 @@ export default function SettingsPage() {
               Delete All Data
             </Label>
             <p className="text-xs text-muted-foreground mt-1">
-              Permanently delete all your financial data from this application. This action cannot be undone.
+              Permanently delete all your financial data (transactions, categories, balance accounts, transfers) from this application. 
+              Your settings (default currency, conversion rates, theme) will NOT be affected. This action cannot be undone.
             </p>
-            <Button variant="destructive" className="mt-3" disabled>Delete All Data (Coming Soon)</Button>
+            <Button 
+              variant="destructive" 
+              className="mt-3" 
+              onClick={() => setIsDeleteAllConfirmOpen(true)}
+            >
+              Delete All Financial Data
+            </Button>
           </div>
         </CardContent>
       </Card>
@@ -393,6 +411,31 @@ export default function SettingsPage() {
               className="bg-destructive hover:bg-destructive/90"
             >
               Yes, Delete All Data and Import
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={isDeleteAllConfirmOpen} onOpenChange={setIsDeleteAllConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirm Delete All Financial Data</AlertDialogTitle>
+            <AlertDialogDescription className="text-destructive font-semibold">
+              You are about to PERMANENTLY DELETE all your financial data including:
+              transactions, categories, balance accounts, and transfers.
+              <br /><br />
+              Your application settings (like default currency, conversion rates, and theme) will NOT be affected.
+              <br /><br />
+              This action CANNOT BE UNDONE. Are you absolutely sure you want to proceed?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setIsDeleteAllConfirmOpen(false)}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeleteAllDataConfirmed}
+              className="bg-destructive hover:bg-destructive/90"
+            >
+              Yes, Delete All Financial Data
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

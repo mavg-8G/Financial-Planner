@@ -8,6 +8,7 @@ import { LOCAL_STORAGE_KEYS } from '@/lib/constants';
 import { formatISO, startOfDay, endOfDay } from 'date-fns';
 import { usePaymentMethods } from './payment-method-provider';
 import { useCurrency } from './currency-provider'; 
+import { useToast } from '@/hooks/use-toast';
 
 interface TransactionsContextType {
   transactions: Transaction[]; 
@@ -16,6 +17,7 @@ interface TransactionsContextType {
   deleteTransaction: (id: string) => void;
   getFilteredTransactions: (filters: { type?: TransactionType; startDate?: Date; endDate?: Date, category?: string, paymentMethodId?: string }) => Transaction[];
   replaceAllTransactions: (newTransactions: Transaction[]) => void;
+  deleteAllTransactions: () => void;
 }
 
 const TransactionsContext = createContext<TransactionsContextType | undefined>(undefined);
@@ -24,6 +26,7 @@ export const TransactionsProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const [transactions, setTransactions] = useLocalStorage<Transaction[]>(LOCAL_STORAGE_KEYS.TRANSACTIONS, []);
   const { adjustPaymentMethodBalance } = usePaymentMethods(); 
   const { convertToUSD, selectedCurrency } = useCurrency();
+  const { toast } = useToast();
 
   const addTransaction = useCallback((transactionDataInSelectedCurrency: Omit<Transaction, 'id'>) => {
     const amountInUSD = convertToUSD(transactionDataInSelectedCurrency.amount, selectedCurrency.code);
@@ -130,15 +133,16 @@ export const TransactionsProvider: React.FC<{ children: React.ReactNode }> = ({ 
   }, [transactions]);
 
   const replaceAllTransactions = useCallback((newTransactions: Transaction[]) => {
-    // Note: This simple replacement does not recalculate payment method balances from the new transactions.
-    // A more robust import would require iterating through new transactions to update balances,
-    // or fully re-initializing payment method balances based on their new initialBalance and these transactions.
-    // For now, it just replaces the transaction list. Balance integrity might be compromised by this simple import.
     setTransactions(newTransactions.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
-    // A proper import should also update all payment method balances based on the new transaction set.
-    // This is a complex operation deferred for now.
     console.warn("Transactions replaced. Payment method balances may need manual verification or a more advanced import process to be accurate.");
   }, [setTransactions]);
+
+  const deleteAllTransactions = useCallback(() => {
+    setTransactions([]);
+    // Note: This does NOT automatically reset related payment method balances.
+    // The resetAllPaymentMethodsToDefaults should be called separately if a full reset is intended.
+    toast({ title: 'All Transactions Deleted', description: 'All transaction records have been cleared.' });
+  }, [setTransactions, toast]);
   
   const contextValue = useMemo(() => ({
     transactions, 
@@ -147,7 +151,8 @@ export const TransactionsProvider: React.FC<{ children: React.ReactNode }> = ({ 
     deleteTransaction,
     getFilteredTransactions,
     replaceAllTransactions,
-  }), [transactions, addTransaction, editTransaction, deleteTransaction, getFilteredTransactions, replaceAllTransactions]);
+    deleteAllTransactions,
+  }), [transactions, addTransaction, editTransaction, deleteTransaction, getFilteredTransactions, replaceAllTransactions, deleteAllTransactions]);
 
   return <TransactionsContext.Provider value={contextValue}>{children}</TransactionsContext.Provider>;
 };

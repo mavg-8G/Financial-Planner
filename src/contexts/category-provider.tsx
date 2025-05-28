@@ -16,6 +16,7 @@ interface CategoryContextType {
   deleteIncomeCategory: (categoryName: string) => void;
   deleteExpenseCategory: (categoryName: string) => void;
   replaceAllCategories: (newIncome: string[], newExpense: string[]) => void;
+  resetAllCategoriesToDefaults: () => void;
 }
 
 const CategoryContext = createContext<CategoryContextType | undefined>(undefined);
@@ -102,6 +103,12 @@ export const CategoryProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     toast({ title: 'Categories Imported', description: 'Income and expense categories have been replaced.' });
   }, [setIncomeCategories, setExpenseCategories, toast]);
 
+  const resetAllCategoriesToDefaults = useCallback(() => {
+    setIncomeCategories([...DEFAULT_INCOME_CATEGORIES].sort((a,b) => a.localeCompare(b)));
+    setExpenseCategories([...DEFAULT_EXPENSE_CATEGORIES].sort((a,b) => a.localeCompare(b)));
+    toast({ title: 'Categories Reset', description: 'All categories have been reset to defaults.' });
+  }, [setIncomeCategories, setExpenseCategories, toast]);
+
 
   const contextValue = useMemo(() => ({
     incomeCategories,
@@ -113,7 +120,8 @@ export const CategoryProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     deleteIncomeCategory,
     deleteExpenseCategory,
     replaceAllCategories,
-  }), [incomeCategories, expenseCategories, addIncomeCategory, addExpenseCategory, renameIncomeCategory, renameExpenseCategory, deleteIncomeCategory, deleteExpenseCategory, replaceAllCategories]);
+    resetAllCategoriesToDefaults,
+  }), [incomeCategories, expenseCategories, addIncomeCategory, addExpenseCategory, renameIncomeCategory, renameExpenseCategory, deleteIncomeCategory, deleteExpenseCategory, replaceAllCategories, resetAllCategoriesToDefaults]);
 
   return <CategoryContext.Provider value={contextValue}>{children}</CategoryContext.Provider>;
 };

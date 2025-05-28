@@ -17,6 +17,7 @@ interface PaymentMethodContextType {
   adjustPaymentMethodBalance: (paymentMethodId: string, amountInUSD: number, adjustmentType: 'add' | 'subtract') => void;
   getPaymentMethodName: (id: string) => string;
   replaceAllPaymentMethods: (newMethods: PaymentMethod[]) => void;
+  resetAllPaymentMethodsToDefaults: () => void;
 }
 
 const PaymentMethodContext = createContext<PaymentMethodContextType | undefined>(undefined);
@@ -124,6 +125,11 @@ export const PaymentMethodProvider: React.FC<{ children: React.ReactNode }> = ({
     toast({ title: 'Balance Accounts Imported', description: 'All balance accounts have been replaced.' });
   }, [setPaymentMethods, toast]);
 
+  const resetAllPaymentMethodsToDefaults = useCallback(() => {
+    setPaymentMethods(DEFAULT_PAYMENT_METHODS.map(pm => ({...pm})).sort((a,b) => a.name.localeCompare(b.name)));
+    toast({ title: 'Balance Accounts Reset', description: 'All balance accounts have been reset to defaults.' });
+  }, [setPaymentMethods, toast]);
+
   const contextValue = useMemo(() => ({
     paymentMethods,
     addPaymentMethod,
@@ -133,7 +139,8 @@ export const PaymentMethodProvider: React.FC<{ children: React.ReactNode }> = ({
     adjustPaymentMethodBalance,
     getPaymentMethodName,
     replaceAllPaymentMethods,
-  }), [paymentMethods, addPaymentMethod, renamePaymentMethod, deletePaymentMethod, getPaymentMethodById, adjustPaymentMethodBalance, getPaymentMethodName, replaceAllPaymentMethods]);
+    resetAllPaymentMethodsToDefaults,
+  }), [paymentMethods, addPaymentMethod, renamePaymentMethod, deletePaymentMethod, getPaymentMethodById, adjustPaymentMethodBalance, getPaymentMethodName, replaceAllPaymentMethods, resetAllPaymentMethodsToDefaults]);
 
   return <PaymentMethodContext.Provider value={contextValue}>{children}</PaymentMethodContext.Provider>;
 };

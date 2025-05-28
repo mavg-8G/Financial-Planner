@@ -17,6 +17,7 @@ interface TransferContextType {
   addTransfer: (transferDataInSelectedCurrency: Omit<Transfer, 'id' | 'fee'> & { fee?: number }) => Promise<boolean>;
   getTransfers: () => Transfer[];
   replaceAllTransfers: (newTransfers: Transfer[]) => void;
+  deleteAllTransfers: () => void;
 }
 
 const TransferContext = createContext<TransferContextType | undefined>(undefined);
@@ -128,12 +129,18 @@ export const TransferProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     toast({ title: 'Transfers Imported', description: 'All transfers have been replaced.' });
   }, [setTransfers, toast]);
 
+  const deleteAllTransfers = useCallback(() => {
+    setTransfers([]);
+    toast({ title: 'All Transfers Deleted', description: 'All transfer records have been cleared.' });
+  }, [setTransfers, toast]);
+
   const contextValue = useMemo(() => ({
     transfers,
     addTransfer,
     getTransfers,
     replaceAllTransfers,
-  }), [transfers, addTransfer, getTransfers, replaceAllTransfers]);
+    deleteAllTransfers,
+  }), [transfers, addTransfer, getTransfers, replaceAllTransfers, deleteAllTransfers]);
 
   return <TransferContext.Provider value={contextValue}>{children}</TransferContext.Provider>;
 };
