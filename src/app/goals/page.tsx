@@ -1,0 +1,144 @@
+
+"use client";
+import type React from 'react';
+import { useState, useEffect } from 'react';
+import { PlusCircle, Target } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import { useGoals } from '@/contexts/goal-provider';
+import type { Goal } from '@/lib/types';
+import { GoalForm } from './_components/goal-form';
+import { GoalListItem } from './_components/goal-list-item';
+import { useLanguage } from '@/contexts/language-provider';
+import { commonTranslations } from '@/lib/localization-utils';
+
+
+export default function GoalsPage() {
+  const { goals } = useGoals();
+  const { getUIText } = useLanguage();
+  const [mounted, setMounted] = useState(false);
+
+  const [isAddGoalDialogOpen, setIsAddGoalDialogOpen] = useState(false);
+  const [goalToEdit, setGoalToEdit] = useState<Goal | null>(null);
+  const [isEditGoalDialogOpen, setIsEditGoalDialogOpen] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const handleOpenEditDialog = (goal: Goal) => {
+    setGoalToEdit(goal);
+    setIsEditGoalDialogOpen(true);
+  };
+
+  const handleFormSuccess = () => {
+    setIsAddGoalDialogOpen(false);
+    setIsEditGoalDialogOpen(false);
+    setGoalToEdit(null);
+  };
+
+  if (!mounted) {
+    return (
+      <div className="container mx-auto py-8 space-y-8">
+        <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
+          <h1 className="text-3xl font-bold text-foreground">Financial Goals</h1>
+          <Button disabled>
+            <PlusCircle className="mr-2 h-5 w-5" /> Add New Goal
+          </Button>
+        </div>
+        <Card className="shadow-lg">
+          <CardHeader>
+            <CardTitle className="text-center">Loading Goals...</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Target className="mx-auto mt-4 h-16 w-16 text-muted-foreground/50" />
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  const pageTitle = getUIText({ en: "Financial Goals", es: "Metas Financieras" });
+  const addNewGoalButtonText = getUIText({ en: "Add New Goal", es: "Añadir Nueva Meta" });
+  const noGoalsYetText = getUIText({ en: "No Financial Goals Yet", es: "Aún no hay Metas Financieras" });
+  const clickToAddGoalText = getUIText({ en: "Click \"Add New Goal\" to get started.", es: "Haz clic en \"Añadir Nueva Meta\" para empezar." });
+  const addDialogTitle = getUIText({ en: "Create New Financial Goal", es: "Crear Nueva Meta Financiera" });
+  const addDialogDesc = getUIText({ en: "Define your financial target and timeline.", es: "Define tu objetivo financiero y plazo." });
+  const editDialogTitle = getUIText({ en: "Edit Financial Goal", es: "Editar Meta Financiera" });
+  const editDialogDesc = getUIText({ en: "Update the details of your financial goal.", es: "Actualiza los detalles de tu meta financiera." });
+
+
+  return (
+    <div className="container mx-auto py-8 space-y-8">
+      <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
+        <h1 className="text-3xl font-bold text-foreground">{pageTitle}</h1>
+        <Dialog open={isAddGoalDialogOpen} onOpenChange={setIsAddGoalDialogOpen}>
+          <DialogTrigger asChild>
+            <Button>
+              <PlusCircle className="mr-2 h-5 w-5" /> {addNewGoalButtonText}
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{addDialogTitle}</DialogTitle>
+              <DialogDescription>{addDialogDesc}</DialogDescription>
+            </DialogHeader>
+            <GoalForm mode="add" onFormSubmitSuccess={handleFormSuccess} />
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      {goals.length === 0 ? (
+        <Card className="shadow-lg">
+          <CardHeader>
+            <CardTitle className="text-center">{noGoalsYetText}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-muted-foreground text-center">{clickToAddGoalText}</p>
+            <Target className="mx-auto mt-4 h-16 w-16 text-muted-foreground/50" />
+          </CardContent>
+        </Card>
+      ) : (
+        <ScrollArea className="h-[calc(100vh-220px)] sm:h-[calc(100vh-200px)]">
+          <div className="grid gap-6 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 pr-4">
+            {goals.map((goal) => (
+              <GoalListItem
+                key={goal.id}
+                goal={goal}
+                onEdit={() => handleOpenEditDialog(goal)}
+              />
+            ))}
+          </div>
+        </ScrollArea>
+      )}
+
+      {goalToEdit && (
+        <Dialog open={isEditGoalDialogOpen} onOpenChange={(isOpen) => {
+          setIsEditGoalDialogOpen(isOpen);
+          if (!isOpen) setGoalToEdit(null);
+        }}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{editDialogTitle}</DialogTitle>
+              <DialogDescription>{editDialogDesc}</DialogDescription>
+            </DialogHeader>
+            <GoalForm 
+              mode="edit" 
+              goalToEdit={goalToEdit} 
+              onFormSubmitSuccess={handleFormSuccess} 
+            />
+          </DialogContent>
+        </Dialog>
+      )}
+    </div>
+  );
+}

@@ -2,7 +2,7 @@
 "use client";
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, TrendingUp, TrendingDown, Tags, Wallet, ArrowRightLeft, Settings } from 'lucide-react';
+import { LayoutDashboard, TrendingUp, TrendingDown, Tags, Wallet, ArrowRightLeft, Target } from 'lucide-react'; // Added Target
 import {
   SidebarMenu,
   SidebarMenuItem,
@@ -19,15 +19,14 @@ interface NavItem {
   icon: React.ElementType;
 }
 
-// Export navItems to be used by DesktopHeaderNavigation
 export const navItems: NavItem[] = [
   { href: '/', label: { en: 'Dashboard', es: 'Panel' }, icon: LayoutDashboard },
   { href: '/income', label: { en: 'Income', es: 'Ingresos' }, icon: TrendingUp },
   { href: '/expenses', label: { en: 'Expenses', es: 'Gastos' }, icon: TrendingDown },
   { href: '/transfers', label: { en: 'Transfers', es: 'Transferencias' }, icon: ArrowRightLeft },
+  { href: '/goals', label: { en: 'Goals', es: 'Metas' }, icon: Target }, // New Item for Goals
   { href: '/categories', label: { en: 'Categories', es: 'Categorías' }, icon: Tags },
   { href: '/accounts', label: { en: 'Balance', es: 'Cuentas' }, icon: Wallet },
-  // Settings is no longer in main nav, accessed via user dropdown
 ];
 
 export function MainNavigation() {

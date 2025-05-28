@@ -20,8 +20,8 @@ export const ExpenseTransactionSchema = TransactionSchema.extend({
 });
 
 export const PaymentMethodSchema = z.object({
-  name: z.string().min(1, { message: 'Payment method name is required' }),
-  type: z.enum(PAYMENT_METHOD_TYPES, { message: 'Invalid payment method type' }),
+  name: z.string().min(1, { message: 'Balance account name is required' }),
+  type: z.enum(PAYMENT_METHOD_TYPES, { message: 'Invalid balance account type' }),
   initialBalance: z.coerce.number({ invalid_type_error: 'Initial balance must be a number.' }),
 });
 
@@ -34,5 +34,12 @@ export const TransferSchema = z.object({
   description: z.string().optional(),
 }).refine(data => data.fromPaymentMethodId !== data.toPaymentMethodId, {
   message: "Source and destination accounts cannot be the same.",
-  path: ["toPaymentMethodId"], // Attach error to the 'to' field for better UX
+  path: ["toPaymentMethodId"], 
+});
+
+export const GoalSchema = z.object({
+  name: z.string().min(1, { message: 'Goal name is required.' }),
+  targetAmount: z.coerce.number().positive({ message: 'Target amount must be positive.' }),
+  targetDate: z.string().min(1, { message: 'Target date is required.' }),
+  description: z.string().optional(),
 });

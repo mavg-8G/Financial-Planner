@@ -9,6 +9,7 @@ import { PaymentMethodProvider } from '@/contexts/payment-method-provider';
 import { TransferProvider } from '@/contexts/transfer-provider';
 import { CurrencyProvider } from '@/contexts/currency-provider';
 import { LanguageProvider } from '@/contexts/language-provider'; 
+import { GoalProvider } from '@/contexts/goal-provider'; // Import GoalProvider
 import { Toaster } from "@/components/ui/toaster";
 import {
   SidebarProvider,
@@ -63,43 +64,45 @@ export default function RootLayout({
                 <CategoryProvider> 
                   <TransactionsProvider>
                     <TransferProvider>
-                      <SidebarProvider>
-                        <Sidebar collapsible="icon">
-                          <SidebarHeader className="p-4 border-b md:hidden">
-                            <AppLogo />
-                            <SheetTitle className="sr-only">Main Menu</SheetTitle>
-                          </SidebarHeader>
-                          <SidebarContent>
-                            <MainNavigation />
-                          </SidebarContent>
-                          <SidebarFooter className="p-2">
-                          </SidebarFooter>
-                        </Sidebar>
-                        <SidebarInset>
-                          <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-4 border-b bg-background/80 px-4 backdrop-blur-sm sm:h-16 sm:px-6">
-                            <div className="flex items-center gap-x-4">
+                      <GoalProvider> {/* Add GoalProvider here */}
+                        <SidebarProvider>
+                          <Sidebar collapsible="icon">
+                            <SidebarHeader className="p-4 border-b md:hidden">
                               <AppLogo />
-                              <DesktopHeaderNavigation />
-                            </div>
-                            <div className="flex items-center gap-x-2">
-                              <ThemeSwitcher />
-                              <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" size="icon" className="rounded-full">
-                                    <UserCircle className="h-6 w-6" />
-                                    <span className="sr-only">User menu</span>
-                                  </Button>
-                                </DropdownMenuTrigger>
-                                <UserMenuContent />
-                              </DropdownMenu>
-                              <SidebarTrigger className="md:hidden" />
-                            </div>
-                          </header>
-                          <main className="flex-1 p-4 sm:p-6">
-                            {children}
-                          </main>
-                        </SidebarInset>
-                      </SidebarProvider>
+                              <SheetTitle className="sr-only">Main Menu</SheetTitle>
+                            </SidebarHeader>
+                            <SidebarContent>
+                              <MainNavigation />
+                            </SidebarContent>
+                            <SidebarFooter className="p-2">
+                            </SidebarFooter>
+                          </Sidebar>
+                          <SidebarInset>
+                            <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-4 border-b bg-background/80 px-4 backdrop-blur-sm sm:h-16 sm:px-6">
+                              <div className="flex items-center gap-x-4">
+                                <AppLogo />
+                                <DesktopHeaderNavigation />
+                              </div>
+                              <div className="flex items-center gap-x-2">
+                                <ThemeSwitcher />
+                                <DropdownMenu>
+                                  <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" size="icon" className="rounded-full">
+                                      <UserCircle className="h-6 w-6" />
+                                      <span className="sr-only">User menu</span>
+                                    </Button>
+                                  </DropdownMenuTrigger>
+                                  <UserMenuContent />
+                                </DropdownMenu>
+                                <SidebarTrigger className="md:hidden" />
+                              </div>
+                            </header>
+                            <main className="flex-1 p-4 sm:p-6">
+                              {children}
+                            </main>
+                          </SidebarInset>
+                        </SidebarProvider>
+                      </GoalProvider>
                       <Toaster />
                     </TransferProvider>
                   </TransactionsProvider>

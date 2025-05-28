@@ -10,11 +10,13 @@ export const LOCAL_STORAGE_KEYS = {
   TRANSFERS: 'fiscalFlowTransfers',
   DEFAULT_CURRENCY: 'fiscalFlowDefaultCurrency',
   CONVERSION_RATES: 'fiscalFlowConversionRates',
-  LANGUAGE_PREFERENCE: 'fiscalFlowLanguagePreference', // New key
+  LANGUAGE_PREFERENCE: 'fiscalFlowLanguagePreference',
+  FINANCIAL_GOALS: 'fiscalFlowFinancialGoals', // New key for goals
 };
 
+// Default categories - ensure "Internal Transfer In/Out" and "Transfer Fee" exist for transfers
 export const DEFAULT_INCOME_CATEGORIES = ['Salary', 'Freelance', 'Investment', 'Gift', 'Internal Transfer In', 'Other'] as const;
-export const DEFAULT_EXPENSE_CATEGORIES = ['Housing', 'Food', 'Transport', 'Utilities', 'Health', 'Entertainment', 'Education', 'Internal Transfer Out', 'Transfer Fee', 'Other'] as const;
+export const DEFAULT_EXPENSE_CATEGORIES = ['Housing', 'Food', 'Transport', 'Utilities', 'Health', 'Entertainment', 'Education', 'Internal Transfer Out', 'Transfer Fee', 'Savings for Goal', 'Other'] as const;
 
 export type IncomeCategory = string;
 export type ExpenseCategory = string;
@@ -26,8 +28,6 @@ export type DateFilterOption = typeof DATE_FILTER_OPTIONS[number];
 export const PAYMENT_METHOD_TYPES = ['Bank Account', 'Credit Card', 'Cash', 'Investment Account', 'Other'] as const;
 export type PaymentMethodType = typeof PAYMENT_METHOD_TYPES[number];
 
-// Balances in DEFAULT_PAYMENT_METHODS are assumed to be in USD as a baseline.
-// When the app initializes, PaymentMethodProvider will take these as USD.
 export const DEFAULT_PAYMENT_METHODS: ReadonlyArray<PaymentMethod> = [
   {
     id: 'c7b5c6e0-03c7-4ba3-9d8c-2f0792a7a520',
