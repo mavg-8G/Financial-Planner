@@ -106,6 +106,57 @@ export default function CategoriesPage() {
     setDeletingCategory(null);
   };
 
+  if (!mounted) {
+    const loadingPageTitle = "Manage Categories";
+    const loadingText = "Loading categories...";
+    const loadingIncomeCatTitle = "Income Categories";
+    const loadingIncomeCatDesc = "Add, edit, or delete categories for your income transactions.";
+    const loadingExpenseCatTitle = "Expense Categories";
+    const loadingExpenseCatDesc = "Add, edit, or delete categories for your expense transactions.";
+    const loadingContentText = "Loading...";
+
+
+    return (
+      <div className="container mx-auto py-8 space-y-8">
+        <h1 className="text-3xl font-bold text-foreground">{loadingPageTitle}</h1>
+        <div className="grid md:grid-cols-2 gap-8">
+          <Card className="shadow-lg">
+            <CardHeader>
+              <CardTitle className="text-xl">{loadingIncomeCatTitle}</CardTitle>
+              <CardDescription>{loadingIncomeCatDesc}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-center justify-center h-20">
+                <p className="text-muted-foreground">{loadingContentText}</p>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="shadow-lg">
+            <CardHeader>
+              <CardTitle className="text-xl">{loadingExpenseCatTitle}</CardTitle>
+              <CardDescription>{loadingExpenseCatDesc}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-center justify-center h-20">
+                <p className="text-muted-foreground">{loadingContentText}</p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  const pageTitle = getUIText({ en: "Manage Categories", es: "Gestionar Categorías" });
+  const incomeCatTitle = getUIText({ en: "Income Categories", es: "Categorías de Ingresos" });
+  const incomeCatDesc = getUIText({ en: "Add, edit, or delete categories for your income transactions.", es: "Añade, edita o elimina categorías para tus transacciones de ingresos." });
+  const incomePlaceholder = getUIText({ en: "New income category", es: "Nueva categoría de ingreso" });
+  const expenseCatTitle = getUIText({ en: "Expense Categories", es: "Categorías de Gastos" });
+  const expenseCatDesc = getUIText({ en: "Add, edit, or delete categories for your expense transactions.", es: "Añade, edita o elimina categorías para tus transacciones de gastos." });
+  const expensePlaceholder = getUIText({ en: "New expense category", es: "Nueva categoría de gasto" });
+
+
   const renderCategoryList = (categories: string[], type: CategoryType) => {
     const noCategoriesText = type === 'income' 
       ? getUIText({ en: "No income categories yet. Add one above!", es: "Aún no hay categorías de ingresos. ¡Añade una arriba!" })
@@ -138,49 +189,6 @@ export default function CategoriesPage() {
       </div>
     );
   };
-
-  const pageTitle = getUIText({ en: "Manage Categories", es: "Gestionar Categorías" });
-  const loadingText = getUIText({ en: "Loading categories...", es: "Cargando categorías..." });
-  const incomeCatTitle = getUIText({ en: "Income Categories", es: "Categorías de Ingresos" });
-  const incomeCatDesc = getUIText({ en: "Add, edit, or delete categories for your income transactions.", es: "Añade, edita o elimina categorías para tus transacciones de ingresos." });
-  const incomePlaceholder = getUIText({ en: "New income category", es: "Nueva categoría de ingreso" });
-  const expenseCatTitle = getUIText({ en: "Expense Categories", es: "Categorías de Gastos" });
-  const expenseCatDesc = getUIText({ en: "Add, edit, or delete categories for your expense transactions.", es: "Añade, edita o elimina categorías para tus transacciones de gastos." });
-  const expensePlaceholder = getUIText({ en: "New expense category", es: "Nueva categoría de gasto" });
-
-  if (!mounted) {
-    return (
-      <div className="container mx-auto py-8 space-y-8">
-        <h1 className="text-3xl font-bold text-foreground">{pageTitle}</h1>
-        <div className="grid md:grid-cols-2 gap-8">
-          <Card className="shadow-lg">
-            <CardHeader>
-              <CardTitle className="text-xl">{incomeCatTitle}</CardTitle>
-              <CardDescription>{loadingText}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="flex items-center justify-center h-20">
-                <p className="text-muted-foreground">{getUIText(commonTranslations.loading)}</p>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="shadow-lg">
-            <CardHeader>
-              <CardTitle className="text-xl">{expenseCatTitle}</CardTitle>
-              <CardDescription>{loadingText}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="flex items-center justify-center h-20">
-                <p className="text-muted-foreground">{getUIText(commonTranslations.loading)}</p>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    );
-  }
-
 
   return (
     <div className="container mx-auto py-8 space-y-8">
