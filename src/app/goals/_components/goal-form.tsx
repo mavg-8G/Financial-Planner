@@ -168,7 +168,7 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 p-1"> {/* Reduced padding */}
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 p-1">
         <FormField
           control={form.control}
           name="name"
@@ -216,12 +216,12 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
                         "w-full pl-3 text-left font-normal",
                         !field.value && "text-muted-foreground"
                       )}
-                      disabled={!mounted}
+                      // Removed disabled={!mounted} to ensure trigger is always active
                     >
-                      {field.value && mounted ? (
-                        format(new Date(field.value), "PPP", { locale: selectedLanguage === 'es' ? es : undefined })
+                      {mounted ? (
+                        field.value ? format(new Date(field.value), "PPP", { locale: selectedLanguage === 'es' ? es : undefined }) : pickDatePlaceholder
                       ) : (
-                        <span>{pickDatePlaceholder}</span>
+                        "Pick a date" // Hardcoded English for SSR/initial client render
                       )}
                       <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                     </Button>
