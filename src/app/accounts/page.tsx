@@ -129,24 +129,18 @@ export default function PaymentMethodsPage() {
     }
   };
 
-  const pageTitle = getUIText({ en: "Balance Accounts", es: "Cuentas de Saldo" });
-  const addAccountButtonText = getUIText({ en: "Add Balance Account", es: "Añadir Cuenta de Saldo" });
-  const loadingText = getUIText({ en: "Loading Balance Accounts...", es: "Cargando Cuentas de Saldo..." });
-  const noAccountsYetText = getUIText({ en: "No Balance Accounts Yet", es: "Aún no hay Cuentas de Saldo" });
-  const clickToAddText = getUIText({ en: "Click \"Add Balance Account\" to get started.", es: "Haz clic en \"Añadir Cuenta de Saldo\" para empezar." });
-
   if (!mounted) {
     return (
       <div className="container mx-auto py-8 space-y-8">
         <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
-          <h1 className="text-3xl font-bold text-foreground">{pageTitle}</h1>
+          <h1 className="text-3xl font-bold text-foreground">Balance Accounts</h1>
           <Button disabled>
-            <PlusCircle className="mr-2 h-5 w-5" /> {addAccountButtonText}
+            <PlusCircle className="mr-2 h-5 w-5" /> Add Balance Account
           </Button>
         </div>
         <Card className="shadow-lg">
           <CardHeader>
-            <CardTitle className="text-center">{loadingText}</CardTitle>
+            <CardTitle className="text-center">Loading Balance Accounts...</CardTitle>
           </CardHeader>
           <CardContent>
             <Wallet className="mx-auto mt-4 h-16 w-16 text-muted-foreground/50" />
@@ -155,6 +149,12 @@ export default function PaymentMethodsPage() {
       </div>
     );
   }
+
+  const pageTitle = getUIText({ en: "Balance Accounts", es: "Cuentas de Saldo" });
+  const addAccountButtonText = getUIText({ en: "Add Balance Account", es: "Añadir Cuenta de Saldo" });
+  const noAccountsYetText = getUIText({ en: "No Balance Accounts Yet", es: "Aún no hay Cuentas de Saldo" });
+  const clickToAddText = getUIText({ en: "Click \"Add Balance Account\" to get started.", es: "Haz clic en \"Añadir Cuenta de Saldo\" para empezar." });
+
 
   return (
     <div className="container mx-auto py-8 space-y-8">
