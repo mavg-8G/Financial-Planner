@@ -50,6 +50,8 @@ interface GoalFormProps {
 
 type GoalFormData = z.infer<typeof GoalSchema>;
 
+const INTERNAL_NONE_SELECT_VALUE = "__INTERNAL_NONE__";
+
 export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProps) {
   const { addGoal, editGoal } = useGoals();
   const { toast } = useToast();
@@ -161,6 +163,7 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
   const savingsCategoryLabel = getUIText({ en: "Savings Category (Optional)", es: "Categoría de Ahorro (Opcional)" });
   const selectCategoryPlaceholder = getUIText({ en: "Select an expense category", es: "Selecciona una categoría de gasto" });
   const noCategoriesPlaceholder = getUIText({ en: "No expense categories available", es: "No hay categorías de gasto disponibles" });
+  const noneOptionText = getUIText({en: "None", es: "Ninguna"});
 
   return (
     <Form {...form}>
@@ -243,8 +246,8 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
             <FormItem>
               <FormLabel>{linkedAccountLabel}</FormLabel>
               <Select
-                onValueChange={field.onChange}
-                value={field.value}
+                onValueChange={(value) => field.onChange(value === INTERNAL_NONE_SELECT_VALUE ? '' : value)}
+                value={field.value === '' || field.value === undefined ? INTERNAL_NONE_SELECT_VALUE : field.value}
                 disabled={!mounted || paymentMethods.length === 0}
               >
                 <FormControl>
@@ -253,7 +256,7 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
-                  <SelectItem value="">{getUIText({en: "None", es: "Ninguna"})}</SelectItem>
+                  <SelectItem value={INTERNAL_NONE_SELECT_VALUE}>{noneOptionText}</SelectItem>
                   {paymentMethods.map((pm) => (
                     <SelectItem key={pm.id} value={pm.id}>
                       {pm.name}
@@ -272,8 +275,8 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
             <FormItem>
               <FormLabel>{savingsCategoryLabel}</FormLabel>
               <Select
-                onValueChange={field.onChange}
-                value={field.value}
+                onValueChange={(value) => field.onChange(value === INTERNAL_NONE_SELECT_VALUE ? '' : value)}
+                value={field.value === '' || field.value === undefined ? INTERNAL_NONE_SELECT_VALUE : field.value}
                 disabled={!mounted || expenseCategories.length === 0}
               >
                 <FormControl>
@@ -282,7 +285,7 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
-                  <SelectItem value="">{getUIText({en: "None", es: "Ninguna"})}</SelectItem>
+                  <SelectItem value={INTERNAL_NONE_SELECT_VALUE}>{noneOptionText}</SelectItem>
                   {expenseCategories.map((cat) => (
                     <SelectItem key={cat} value={cat}>
                       {cat}
