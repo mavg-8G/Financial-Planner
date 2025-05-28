@@ -10,6 +10,7 @@ export const LOCAL_STORAGE_KEYS = {
   TRANSFERS: 'fiscalFlowTransfers',
   DEFAULT_CURRENCY: 'fiscalFlowDefaultCurrency',
   CONVERSION_RATES: 'fiscalFlowConversionRates',
+  LANGUAGE_PREFERENCE: 'fiscalFlowLanguagePreference', // New key
 };
 
 export const DEFAULT_INCOME_CATEGORIES = ['Salary', 'Freelance', 'Investment', 'Gift', 'Internal Transfer In', 'Other'] as const;
@@ -66,3 +67,10 @@ export const popularCurrencies: ReadonlyArray<Currency> = [
 ] as const;
 
 export type PopularCurrency = typeof popularCurrencies[number];
+
+export const APP_LANGUAGES: ReadonlyArray<{ code: string; name: string }> = [
+  { code: 'en', name: 'English' },
+  { code: 'es', name: 'Español' },
+] as const;
+
+export type AppLanguageCode = typeof APP_LANGUAGES[number]['code'];

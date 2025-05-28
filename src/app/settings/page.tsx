@@ -19,11 +19,12 @@ import { useTransactions } from '@/contexts/transactions-provider';
 import { useCategories } from '@/contexts/category-provider';
 import { usePaymentMethods } from '@/contexts/payment-method-provider';
 import { useTransfers } from '@/contexts/transfer-provider';
-import { popularCurrencies } from '@/lib/constants';
+import { popularCurrencies, APP_LANGUAGES, LOCAL_STORAGE_KEYS, type AppLanguageCode } from '@/lib/constants';
 import { convertToCSV, downloadCSV } from '@/lib/export-utils';
 import { parseCSVToObjects } from '@/lib/import-utils';
 import { useToast } from '@/hooks/use-toast';
 import type { Transaction, PaymentMethod, Transfer } from '@/lib/types';
+import useLocalStorage from '@/hooks/use-local-storage';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -47,6 +48,11 @@ export default function SettingsPage() {
   } = useCurrency();
   const { toast } = useToast();
 
+  const [selectedLanguage, setSelectedLanguage] = useLocalStorage<AppLanguageCode>(
+    LOCAL_STORAGE_KEYS.LANGUAGE_PREFERENCE,
+    'en'
+  );
+
   const { transactions, replaceAllTransactions, deleteAllTransactions } = useTransactions();
   const { incomeCategories, expenseCategories, replaceAllCategories, resetAllCategoriesToDefaults } = useCategories();
   const { paymentMethods, replaceAllPaymentMethods, resetAllPaymentMethodsToDefaults } = usePaymentMethods();
@@ -64,6 +70,14 @@ export default function SettingsPage() {
     } else if (value === '') {
       updateConversionRate(code, null); 
     }
+  };
+
+  const handleLanguageChange = (newLang: AppLanguageCode) => {
+    setSelectedLanguage(newLang);
+    toast({
+      title: "Language Preference Updated",
+      description: `Selected language: ${APP_LANGUAGES.find(l => l.code === newLang)?.name}. Note: This is currently a UI placeholder and does not translate the app.`,
+    });
   };
 
   const handleExportData = async () => {
@@ -315,6 +329,35 @@ export default function SettingsPage() {
                 </div>
               </div>
             </div>
+          </div>
+          <Separator />
+           <div>
+            <h3 className="text-lg font-medium text-foreground mb-3">Language</h3>
+             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 p-4 border rounded-lg">
+                <div>
+                  <Label htmlFor="language-select" className="text-base font-medium">
+                    Application Language
+                  </Label>
+                   <p className="text-xs text-muted-foreground mt-1">
+                    Select your preferred language.
+                  </p>
+                </div>
+                <Select value={selectedLanguage} onValueChange={(value) => handleLanguageChange(value as AppLanguageCode)}>
+                  <SelectTrigger id="language-select" className="w-full sm:w-[200px]">
+                    <SelectValue placeholder="Select language" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {APP_LANGUAGES.map(lang => (
+                      <SelectItem key={lang.code} value={lang.code}>
+                        {lang.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <p className="text-xs text-muted-foreground mt-2 px-1">
+                Note: Language selection is currently a UI placeholder. It does not yet translate the application content. Full internationalization is a future enhancement.
+              </p>
           </div>
         </CardContent>
       </Card>
