@@ -7,6 +7,7 @@ import type { Transaction } from '@/lib/types'; // Transaction amounts are in US
 import { format, parseISO, startOfMonth, endOfMonth, eachDayOfInterval, eachWeekOfInterval, startOfWeek, endOfWeek, eachMonthOfInterval, startOfYear, endOfYear } from 'date-fns';
 import type { DateFilterOption } from '@/lib/constants';
 import { useCurrency } from '@/contexts/currency-provider'; // Import useCurrency
+import { useTheme } from '@/contexts/theme-provider'; // Import useTheme
 
 interface TransactionsChartProps {
   transactions: Transaction[]; // These transactions have amounts in USD
@@ -22,11 +23,11 @@ interface ChartDataPoint {
 const initialChartConfig = {
   income: {
     label: 'Income',
-    color: 'hsl(var(--chart-1))',
+    color: 'hsl(var(--chart-1))', // Greenish (via CSS var)
   },
   expenses: {
     label: 'Expenses',
-    color: 'hsl(var(--chart-2))',
+    color: 'hsl(var(--chart-2))', // Reddish (via CSS var)
   },
 } satisfies ChartConfig;
 
@@ -142,26 +143,30 @@ const CustomTooltipContent: React.FC<any> = ({ active, payload, label }) => {
 export function TransactionsChart({ transactions, dateFilterOption }: TransactionsChartProps) {
   const [clientNow, setClientNow] = useState<Date | null>(null);
   const [chartConfig, setChartConfig] = useState<ChartConfig>(initialChartConfig);
-  const { formatCurrency } = useCurrency(); // Get formatCurrency for Y-axis
+  const { formatCurrency } = useCurrency(); 
+  const { theme } = useTheme(); // Get current theme
 
   useEffect(() => {
     setClientNow(new Date());
+    // This effect runs on mount and whenever the theme changes
+    // It reads the current values of CSS variables --chart-1 and --chart-2
+    // and sets them as concrete HSL color strings in the chartConfig state.
     const rootStyle = getComputedStyle(document.documentElement);
-    const incomeColor = rootStyle.getPropertyValue('--chart-1').trim();
-    const expensesColor = rootStyle.getPropertyValue('--chart-2').trim();
+    const incomeColorValue = rootStyle.getPropertyValue('--chart-1').trim(); // e.g., "145 65% 40%"
+    const expensesColorValue = rootStyle.getPropertyValue('--chart-2').trim(); // e.g., "0 70% 50%"
     
     setChartConfig({
         income: {
             label: "Income",
-            color: incomeColor || initialChartConfig.income.color,
+            color: `hsl(${incomeColorValue})`, // Provides the resolved HSL string
         },
         expenses: {
             label: "Expenses",
-            color: expensesColor || initialChartConfig.expenses.color,
+            color: `hsl(${expensesColorValue})`, // Provides the resolved HSL string
         },
     });
 
-  }, []);
+  }, [theme]); // Re-run when theme changes
 
   if (!clientNow) {
     return <div className="h-[300px] w-full flex items-center justify-center text-muted-foreground">Loading chart...</div>;
@@ -174,23 +179,25 @@ export function TransactionsChart({ transactions, dateFilterOption }: Transactio
   }
 
   return (
+    // The ChartContainer uses the `chartConfig` state which has resolved color strings.
+    // ChartStyle inside ChartContainer will use these resolved strings for --color-income and --color-expenses.
     <ChartContainer config={chartConfig} className="min-h-[300px] w-full">
       <ResponsiveContainer width="100%" height={300}>
         <BarChart data={data} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
           <CartesianGrid vertical={false} strokeDasharray="3 3" />
           <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={8} />
-          {/* Y-axis formatter will attempt to format the USD value */}
           <YAxis 
             tickLine={false} 
             axisLine={false} 
             tickMargin={8} 
-            tickFormatter={(value) => formatCurrency(value).replace(/(\.00$)/, '')} // Attempt to format, remove .00 for brevity
+            tickFormatter={(value) => formatCurrency(value).replace(/(\.00$)/, '')} 
           />
           <Tooltip
               cursorClassName="fill-muted"
-              content={<CustomTooltipContent />} // Use custom tooltip content
+              content={<CustomTooltipContent />} 
           />
           <Legend />
+          {/* The Bar components receive their fill color directly from the chartConfig state */}
           <Bar dataKey="income" fill={chartConfig.income.color} radius={[4, 4, 0, 0]} />
           <Bar dataKey="expenses" fill={chartConfig.expenses.color} radius={[4, 4, 0, 0]} />
         </BarChart>

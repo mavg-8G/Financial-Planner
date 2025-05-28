@@ -43,8 +43,8 @@ body {
     --radius: 0.5rem;
 
     /* Chart colors - Light Theme */
-    --chart-1: 170 60% 45%; /* New Primary Teal */
-    --chart-2: 11 86% 65%; /* Accent Coral */
+    --chart-1: 145 65% 40%; /* Green for Income */
+    --chart-2: 0 70% 50%;   /* Red for Expenses */
     --chart-3: 210 70% 55%; /* A nice blue */
     --chart-4: 35 80% 60%; /* A warm orange/yellow */
     --chart-5: 260 60% 65%; /* A pleasant purple */
@@ -90,8 +90,8 @@ body {
     --ring: 170 50% 66%;
 
     /* Chart colors - Dark Theme */
-    --chart-1: 170 60% 70%;
-    --chart-2: 11 90% 70%;
+    --chart-1: 145 60% 60%; /* Lighter Green for Income */
+    --chart-2: 0 85% 65%;   /* Lighter Red for Expenses */
     --chart-3: 190 60% 75%;
     --chart-4: 30 80% 75%;
     --chart-5: 170 40% 75%;
