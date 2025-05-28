@@ -10,6 +10,7 @@ import { usePaymentMethods } from '@/contexts/payment-method-provider';
 import { useCategories } from '@/contexts/category-provider';
 import { useCurrency } from './currency-provider'; 
 import { useToast } from '@/hooks/use-toast';
+import { useLanguage } from './language-provider'; // Import useLanguage
 import { formatISO } from 'date-fns';
 
 interface TransferContextType {
@@ -29,6 +30,7 @@ export const TransferProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const { incomeCategories, expenseCategories, addIncomeCategory, addExpenseCategory } = useCategories();
   const { convertToUSD, selectedCurrency } = useCurrency(); 
   const { toast } = useToast();
+  const { getUIText } = useLanguage(); // Use language context
 
   const ensureCategoryExists = useCallback(async (categoryName: string, type: 'income' | 'expense') => {
     const checkCategories = type === 'income' ? incomeCategories : expenseCategories;
@@ -52,12 +54,12 @@ export const TransferProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const toAccount = getPaymentMethodById(toPaymentMethodId);
 
     if (!fromAccount || !toAccount) {
-      toast({ title: 'Error', description: 'Invalid source or destination account.', variant: 'destructive' });
+      toast({ title: getUIText({ en: 'Error', es: 'Error' }), description: getUIText({ en: 'Invalid source or destination account.', es: 'Cuenta de origen o destino inválida.' }), variant: 'destructive' });
       return false;
     }
 
     if (fromPaymentMethodId === toPaymentMethodId) {
-      toast({ title: 'Error', description: 'Source and destination accounts cannot be the same.', variant: 'destructive' });
+      toast({ title: getUIText({ en: 'Error', es: 'Error' }), description: getUIText({ en: 'Source and destination accounts cannot be the same.', es: 'Las cuentas de origen y destino no pueden ser la misma.' }), variant: 'destructive' });
       return false;
     }
     
@@ -76,7 +78,7 @@ export const TransferProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         amount: amountInSelectedCurrency, 
         category: 'Internal Transfer Out',
         date: date,
-        description: `Transfer to ${toAccount.name}${description ? ` - ${description}` : ''}`,
+        description: `${getUIText({ en: 'Transfer to', es: 'Transferencia a' })} ${toAccount.name}${description ? ` - ${description}` : ''}`,
         paymentMethodId: fromPaymentMethodId,
       });
 
@@ -85,7 +87,7 @@ export const TransferProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         amount: amountInSelectedCurrency, 
         category: 'Internal Transfer In',
         date: date,
-        description: `Transfer from ${fromAccount.name}${description ? ` - ${description}` : ''}`,
+        description: `${getUIText({ en: 'Transfer from', es: 'Transferencia de' })} ${fromAccount.name}${description ? ` - ${description}` : ''}`,
         paymentMethodId: toPaymentMethodId,
       });
 
@@ -95,7 +97,7 @@ export const TransferProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           amount: feeInSelectedCurrency, 
           category: 'Transfer Fee',
           date: date,
-          description: `Fee for transfer to ${toAccount.name}${description ? ` - ${description}` : ''}`,
+          description: `${getUIText({ en: 'Fee for transfer to', es: 'Comisión por transferencia a' })} ${toAccount.name}${description ? ` - ${description}` : ''}`,
           paymentMethodId: fromPaymentMethodId,
         });
       }
@@ -111,14 +113,14 @@ export const TransferProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       };
       setTransfers(prev => [...prev, newTransfer].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
       
-      toast({ title: 'Transfer Successful', description: `Moved ${selectedCurrency.symbol}${amountInSelectedCurrency.toFixed(2)} from ${fromAccount.name} to ${toAccount.name}.` });
+      toast({ title: getUIText({ en: 'Transfer Successful', es: 'Transferencia Exitosa' }), description: getUIText({ en: `Moved ${selectedCurrency.symbol}${amountInSelectedCurrency.toFixed(2)} from ${fromAccount.name} to ${toAccount.name}.`, es: `Movido ${selectedCurrency.symbol}${amountInSelectedCurrency.toFixed(2)} de ${fromAccount.name} a ${toAccount.name}.` }) });
       return true;
     } catch (error) {
       console.error("Error processing transfer:", error);
-      toast({ title: 'Transfer Failed', description: 'Could not complete the transfer.', variant: 'destructive' });
+      toast({ title: getUIText({ en: 'Transfer Failed', es: 'Transferencia Fallida' }), description: getUIText({ en: 'Could not complete the transfer.', es: 'No se pudo completar la transferencia.' }), variant: 'destructive' });
       return false;
     }
-  }, [addTransaction, getPaymentMethodById, setTransfers, toast, ensureCategoryExists, convertToUSD, selectedCurrency]);
+  }, [addTransaction, getPaymentMethodById, setTransfers, toast, ensureCategoryExists, convertToUSD, selectedCurrency, getUIText]);
 
   const getTransfers = useCallback(() => { 
     return transfers.sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
@@ -126,13 +128,13 @@ export const TransferProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const replaceAllTransfers = useCallback((newTransfers: Transfer[]) => {
     setTransfers(newTransfers.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
-    toast({ title: 'Transfers Imported', description: 'All transfers have been replaced.' });
-  }, [setTransfers, toast]);
+    toast({ title: getUIText({ en: 'Transfers Imported', es: 'Transferencias Importadas' }), description: getUIText({ en: 'All transfers have been replaced.', es: 'Todas las transferencias han sido reemplazadas.' }) });
+  }, [setTransfers, toast, getUIText]);
 
   const deleteAllTransfers = useCallback(() => {
     setTransfers([]);
-    toast({ title: 'All Transfers Deleted', description: 'All transfer records have been cleared.' });
-  }, [setTransfers, toast]);
+    toast({ title: getUIText({ en: 'All Transfers Deleted', es: 'Todas las Transferencias Eliminadas' }), description: getUIText({ en: 'All transfer records have been cleared.', es: 'Todos los registros de transferencias han sido eliminados.' }) });
+  }, [setTransfers, toast, getUIText]);
 
   const contextValue = useMemo(() => ({
     transfers,

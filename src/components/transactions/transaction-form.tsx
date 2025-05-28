@@ -37,16 +37,17 @@ import { cn } from '@/lib/utils';
 import { useTransactions } from '@/contexts/transactions-provider';
 import { useCategories } from '@/contexts/category-provider';
 import { usePaymentMethods } from '@/contexts/payment-method-provider';
-import { useCurrency } from '@/contexts/currency-provider'; // Import useCurrency
+import { useCurrency } from '@/contexts/currency-provider';
+import { useLanguage } from '@/contexts/language-provider';
+import { commonTranslations } from '@/lib/localization-utils';
 
 interface TransactionFormProps {
   type: TransactionType; 
   mode: 'add' | 'edit';
-  transactionToEdit?: Transaction | null; // This will have amount in USD
+  transactionToEdit?: Transaction | null;
   onFormSubmitSuccess?: () => void;
 }
 
-// FormData amount will be in selectedCurrency
 type FormData = z.infer<typeof IncomeTransactionSchema> | z.infer<typeof ExpenseTransactionSchema>;
 
 export function TransactionForm({ type, mode, transactionToEdit, onFormSubmitSuccess }: TransactionFormProps) {
@@ -54,7 +55,8 @@ export function TransactionForm({ type, mode, transactionToEdit, onFormSubmitSuc
   const { incomeCategories, expenseCategories } = useCategories();
   const { paymentMethods } = usePaymentMethods();
   const { toast } = useToast();
-  const { convertFromUSD, selectedCurrency, formatCurrency } = useCurrency(); // Get currency context
+  const { convertFromUSD, selectedCurrency } = useCurrency();
+  const { getUIText } = useLanguage();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -67,16 +69,14 @@ export function TransactionForm({ type, mode, transactionToEdit, onFormSubmitSuc
 
   const form = useForm<FormData>({
     resolver: zodResolver(schema),
-    // Default values are set in useEffect
   });
 
   useEffect(() => {
     if (mode === 'edit' && transactionToEdit) {
-      // transactionToEdit.amount is in USD, convert for form display
       const displayAmount = convertFromUSD(transactionToEdit.amount, selectedCurrency.code);
       form.reset({
         type: transactionToEdit.type,
-        amount: displayAmount, // Amount in selected currency for form
+        amount: displayAmount,
         category: transactionToEdit.category,
         date: format(new Date(transactionToEdit.date), 'yyyy-MM-dd'),
         description: transactionToEdit.description || '',
@@ -85,7 +85,7 @@ export function TransactionForm({ type, mode, transactionToEdit, onFormSubmitSuc
     } else { 
       form.reset({
         type: type,
-        amount: 0, // Amount in selected currency for form
+        amount: 0,
         category: categories.length > 0 ? categories[0] : '',
         date: format(new Date(), 'yyyy-MM-dd'),
         description: '',
@@ -94,46 +94,47 @@ export function TransactionForm({ type, mode, transactionToEdit, onFormSubmitSuc
     }
   }, [mode, transactionToEdit, form.reset, type, categories, paymentMethods, convertFromUSD, selectedCurrency.code]);
 
-  const onSubmit = (data: FormData) => { // data.amount is in selectedCurrency
+  const onSubmit = (data: FormData) => {
     if (!mounted) return;
 
     if (!data.category) {
         toast({
-            title: "Category Required",
-            description: "Please select a category for the transaction.",
+            title: getUIText(commonTranslations.error),
+            description: getUIText({ en: "Category is required.", es: "La categoría es obligatoria." }),
             variant: "destructive",
         });
         return;
     }
     if (!data.paymentMethodId) {
         toast({
-            title: "Payment Method Required",
-            description: "Please select a payment method for the transaction.",
+            title: getUIText(commonTranslations.error),
+            description: getUIText({ en: "Balance Account is required.", es: "La cuenta de saldo es obligatoria." }),
             variant: "destructive",
         });
         return;
     }
     try {
-      // `addTransaction` and `editTransaction` expect amount in selectedCurrency and will convert it to USD
       const transactionDataPayload = {
         type: data.type, 
-        amount: Number(data.amount), // This is in selectedCurrency
+        amount: Number(data.amount),
         category: data.category,
         date: data.date, 
         description: data.description,
         paymentMethodId: data.paymentMethodId,
       };
 
+      const typeText = transactionDataPayload.type === 'income' ? getUIText({ en: 'Income', es: 'Ingreso' }) : getUIText({ en: 'Expense', es: 'Gasto' });
+
       if (mode === 'edit' && transactionToEdit) {
         editTransaction(transactionToEdit.id, transactionDataPayload as Omit<Transaction, 'id'>);
         toast({
-          title: `${transactionDataPayload.type === 'income' ? 'Income' : 'Expense'} Updated`,
+          title: getUIText({ en: `${typeText} Updated`, es: `${typeText} Actualizado` }),
           description: `${data.category}: ${selectedCurrency.symbol}${Number(data.amount).toFixed(2)}`,
         });
       } else { 
         addTransaction(transactionDataPayload as Omit<Transaction, 'id'>);
         toast({
-          title: `${transactionDataPayload.type === 'income' ? 'Income' : 'Expense'} Added`,
+          title: getUIText({ en: `${typeText} Added`, es: `${typeText} Añadido` }),
           description: `${data.category}: ${selectedCurrency.symbol}${Number(data.amount).toFixed(2)}`,
         });
       }
@@ -156,8 +157,8 @@ export function TransactionForm({ type, mode, transactionToEdit, onFormSubmitSuc
     } catch (error) {
       console.error("Error processing transaction:", error);
       toast({
-        title: "Error",
-        description: `Failed to ${mode === 'add' ? 'add' : 'update'} ${currentTransactionType}.`,
+        title: getUIText(commonTranslations.error),
+        description: getUIText({ en: `Failed to ${mode === 'add' ? 'add' : 'update'} ${currentTransactionType}.`, es: `Falló al ${mode === 'add' ? 'añadir' : 'actualizar'} ${currentTransactionType === 'income' ? 'ingreso' : 'gasto'}.` }),
         variant: "destructive",
       });
     }
@@ -166,19 +167,42 @@ export function TransactionForm({ type, mode, transactionToEdit, onFormSubmitSuc
   const disableFormDueToMissingData = categories.length === 0 || paymentMethods.length === 0;
   let disabledMessage = "";
   if (categories.length === 0 && paymentMethods.length === 0) {
-    disabledMessage = "Please add categories and payment methods."
+    disabledMessage = getUIText({ en: "Please add categories and balance accounts.", es: "Por favor, añade categorías y cuentas de saldo." });
   } else if (categories.length === 0) {
-    disabledMessage = "Please add categories in the 'Categories' section.";
+    disabledMessage = getUIText({ en: "Please add categories in the 'Categories' section.", es: "Por favor, añade categorías en la sección 'Categorías'." });
   } else if (paymentMethods.length === 0) {
-    disabledMessage = "Please add payment methods in the 'Payment Methods' section.";
+    disabledMessage = getUIText({ en: "Please add balance accounts in the 'Balance' section.", es: "Por favor, añade cuentas de saldo en la sección 'Cuentas'." });
   }
 
   const formDisabled = !mounted || disableFormDueToMissingData;
 
+  const addIncomeText = getUIText({ en: 'Add Income', es: 'Añadir Ingreso' });
+  const addExpenseText = getUIText({ en: 'Add Expense', es: 'Añadir Gasto' });
+  const saveChangesText = getUIText({ en: 'Save Changes', es: 'Guardar Cambios' });
+
   const buttonText = mode === 'add' 
-    ? `Add ${currentTransactionType === 'income' ? 'Income' : 'Expense'}` 
-    : 'Save Changes';
+    ? (currentTransactionType === 'income' ? addIncomeText : addExpenseText)
+    : saveChangesText;
   const ButtonIcon = mode === 'add' ? PlusCircle : Save;
+
+  const amountLabel = getUIText({ en: "Amount", es: "Monto" });
+  const categoryLabel = getUIText({ en: "Category", es: "Categoría" });
+  const balanceAccountLabel = getUIText({ en: "Balance Account", es: "Cuenta de Saldo" });
+  const dateLabel = getUIText({ en: "Date", es: "Fecha" });
+  const descriptionLabel = getUIText({ en: "Description (Optional)", es: "Descripción (Opcional)" });
+  
+  const loadingPlaceholder = getUIText(commonTranslations.loading);
+  const selectCatPlaceholder = currentTransactionType === 'income' 
+    ? getUIText({ en: "Select income category", es: "Seleccionar categoría de ingreso" }) 
+    : getUIText({ en: "Select expense category", es: "Seleccionar categoría de gasto" });
+  const noCatPlaceholder = currentTransactionType === 'income'
+    ? getUIText({ en: "No income categories", es: "No hay categorías de ingreso" })
+    : getUIText({ en: "No expense categories", es: "No hay categorías de gasto" });
+  const selectAccPlaceholder = getUIText({ en: "Select balance account", es: "Seleccionar cuenta de saldo" });
+  const noAccPlaceholder = getUIText({ en: "No balance accounts", es: "No hay cuentas de saldo" });
+  const pickDatePlaceholder = getUIText({ en: "Pick a date", es: "Elige una fecha" });
+  const descPlaceholder = getUIText({ en: "e.g., Groceries, Monthly Salary", es: "Ej: Comestibles, Salario Mensual" });
+
 
   return (
     <Form {...form}>
@@ -188,7 +212,7 @@ export function TransactionForm({ type, mode, transactionToEdit, onFormSubmitSuc
           name="amount"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Amount ({selectedCurrency.symbol})</FormLabel>
+              <FormLabel>{amountLabel} ({selectedCurrency.symbol})</FormLabel>
               <FormControl>
                 <Input 
                   type="number" 
@@ -212,7 +236,7 @@ export function TransactionForm({ type, mode, transactionToEdit, onFormSubmitSuc
           name="category"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Category</FormLabel>
+              <FormLabel>{categoryLabel}</FormLabel>
               <Select
                 key={`category-${mode}-${transactionToEdit?.id || 'add'}-${mounted}-${currentTransactionType}`}
                 onValueChange={field.onChange}
@@ -224,8 +248,8 @@ export function TransactionForm({ type, mode, transactionToEdit, onFormSubmitSuc
                     <SelectValue 
                       placeholder={
                         !mounted 
-                          ? "Loading..." 
-                          : (categories.length > 0 ? `Select ${currentTransactionType} category` : `No ${currentTransactionType} categories`)
+                          ? loadingPlaceholder
+                          : (categories.length > 0 ? selectCatPlaceholder : noCatPlaceholder)
                       } 
                     />
                   </SelectTrigger>
@@ -248,7 +272,7 @@ export function TransactionForm({ type, mode, transactionToEdit, onFormSubmitSuc
           name="paymentMethodId"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Payment Method</FormLabel>
+              <FormLabel>{balanceAccountLabel}</FormLabel>
               <Select
                 key={`paymentMethod-${mode}-${transactionToEdit?.id || 'add'}-${mounted}`}
                 onValueChange={field.onChange}
@@ -260,8 +284,8 @@ export function TransactionForm({ type, mode, transactionToEdit, onFormSubmitSuc
                     <SelectValue 
                       placeholder={
                         !mounted
-                          ? "Loading..."
-                          : (paymentMethods.length > 0 ? "Select payment method" : "No payment methods")
+                          ? loadingPlaceholder
+                          : (paymentMethods.length > 0 ? selectAccPlaceholder : noAccPlaceholder)
                       }
                     />
                   </SelectTrigger>
@@ -284,7 +308,7 @@ export function TransactionForm({ type, mode, transactionToEdit, onFormSubmitSuc
           name="date"
           render={({ field }) => (
             <FormItem className="flex flex-col">
-              <FormLabel>Date</FormLabel>
+              <FormLabel>{dateLabel}</FormLabel>
               <Popover>
                 <PopoverTrigger asChild>
                   <FormControl>
@@ -299,7 +323,7 @@ export function TransactionForm({ type, mode, transactionToEdit, onFormSubmitSuc
                       {field.value && mounted ? (
                         format(new Date(field.value), "PPP")
                       ) : (
-                        <span>Pick a date</span>
+                        <span>{pickDatePlaceholder}</span>
                       )}
                       <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                     </Button>
@@ -325,10 +349,10 @@ export function TransactionForm({ type, mode, transactionToEdit, onFormSubmitSuc
           name="description"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Description (Optional)</FormLabel>
+              <FormLabel>{descriptionLabel}</FormLabel>
               <FormControl>
                 <Input 
-                  placeholder="e.g., Groceries, Monthly Salary" 
+                  placeholder={descPlaceholder}
                   {...field} 
                   value={field.value ?? ''}
                 />

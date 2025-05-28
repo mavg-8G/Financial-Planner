@@ -2,11 +2,11 @@
 import type React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import { useCurrency } from '@/contexts/currency-provider'; // Import useCurrency
+import { useCurrency } from '@/contexts/currency-provider';
 
 interface SummaryCardProps {
-  title: string;
-  value: string | number; // This will be amount in USD if number
+  title: string; // This title will be passed already translated
+  value: string | number;
   icon?: React.ReactNode;
   className?: string;
   valueClassName?: string;

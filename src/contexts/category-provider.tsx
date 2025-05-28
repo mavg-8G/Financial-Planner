@@ -5,6 +5,7 @@ import { createContext, useContext, useCallback, useMemo } from 'react';
 import useLocalStorage from '@/hooks/use-local-storage';
 import { LOCAL_STORAGE_KEYS, DEFAULT_INCOME_CATEGORIES, DEFAULT_EXPENSE_CATEGORIES } from '@/lib/constants';
 import { useToast } from '@/hooks/use-toast';
+import { useLanguage } from './language-provider'; // Import useLanguage
 
 interface CategoryContextType {
   incomeCategories: string[];
@@ -23,6 +24,7 @@ const CategoryContext = createContext<CategoryContextType | undefined>(undefined
 
 export const CategoryProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { toast } = useToast();
+  const { getUIText } = useLanguage(); // Use language context
   const [incomeCategories, setIncomeCategories] = useLocalStorage<string[]>(
     LOCAL_STORAGE_KEYS.INCOME_CATEGORIES,
     [...DEFAULT_INCOME_CATEGORIES]
@@ -33,19 +35,20 @@ export const CategoryProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   );
 
   const addCategory = useCallback((newCategory: string, currentCategories: string[], setCategories: Function, type: 'income' | 'expense') => {
+    const typeText = type === 'income' ? getUIText({ en: 'income', es: 'ingreso' }) : getUIText({ en: 'expense', es: 'gasto' });
     if (!newCategory.trim()) {
-      toast({ title: 'Error', description: 'Category name cannot be empty.', variant: 'destructive' });
+      toast({ title: getUIText({ en: 'Error', es: 'Error' }), description: getUIText({ en: 'Category name cannot be empty.', es: 'El nombre de la categoría no puede estar vacío.' }), variant: 'destructive' });
       return false;
     }
     const normalizedNewCategory = newCategory.trim().toLowerCase();
     if (currentCategories.some(c => c.toLowerCase() === normalizedNewCategory)) {
-      toast({ title: 'Error', description: `Category "${newCategory.trim()}" already exists for ${type}.`, variant: 'destructive' });
+      toast({ title: getUIText({ en: 'Error', es: 'Error' }), description: getUIText({ en: `Category "${newCategory.trim()}" already exists for ${typeText}.`, es: `La categoría "${newCategory.trim()}" ya existe para ${typeText}.` }), variant: 'destructive' });
       return false;
     }
     setCategories((prev: string[]) => [...prev, newCategory.trim()].sort((a, b) => a.localeCompare(b)));
-    toast({ title: 'Success', description: `Category "${newCategory.trim()}" added to ${type}.` });
+    toast({ title: getUIText({ en: 'Success', es: 'Éxito' }), description: getUIText({ en: `Category "${newCategory.trim()}" added to ${typeText}.`, es: `Categoría "${newCategory.trim()}" añadida a ${typeText}.` }) });
     return true;
-  }, [toast]);
+  }, [toast, getUIText]);
 
   const addIncomeCategory = useCallback((category: string) => {
     return addCategory(category, incomeCategories, setIncomeCategories, 'income');
@@ -56,25 +59,26 @@ export const CategoryProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [expenseCategories, setExpenseCategories, addCategory]);
 
   const renameCategory = useCallback((oldName: string, newName: string, currentCategories: string[], setCategories: Function, type: 'income' | 'expense') => {
+    const typeText = type === 'income' ? getUIText({ en: 'income', es: 'ingreso' }) : getUIText({ en: 'expense', es: 'gasto' });
     const trimmedNewName = newName.trim();
     if (!trimmedNewName) {
-      toast({ title: 'Error', description: 'New category name cannot be empty.', variant: 'destructive' });
+      toast({ title: getUIText({ en: 'Error', es: 'Error' }), description: getUIText({ en: 'New category name cannot be empty.', es: 'El nuevo nombre de la categoría no puede estar vacío.' }), variant: 'destructive' });
       return false;
     }
     if (trimmedNewName.toLowerCase() === oldName.toLowerCase()) {
-      toast({ title: 'Info', description: 'Category name is the same or only differs by case.', variant: 'default' });
+      toast({ title: getUIText({ en: 'Info', es: 'Información' }), description: getUIText({ en: 'Category name is the same or only differs by case.', es: 'El nombre de la categoría es el mismo o solo difiere en mayúsculas/minúsculas.' }), variant: 'default' });
       return false; 
     }
     if (currentCategories.some(c => c.toLowerCase() === trimmedNewName.toLowerCase())) {
-      toast({ title: 'Error', description: `Category "${trimmedNewName}" already exists for ${type}.`, variant: 'destructive' });
+      toast({ title: getUIText({ en: 'Error', es: 'Error' }), description: getUIText({ en: `Category "${trimmedNewName}" already exists for ${typeText}.`, es: `La categoría "${trimmedNewName}" ya existe para ${typeText}.` }), variant: 'destructive' });
       return false;
     }
     setCategories((prev: string[]) => 
       prev.map(cat => cat === oldName ? trimmedNewName : cat).sort((a, b) => a.localeCompare(b))
     );
-    toast({ title: 'Success', description: `Category "${oldName}" renamed to "${trimmedNewName}" for ${type}.` });
+    toast({ title: getUIText({ en: 'Success', es: 'Éxito' }), description: getUIText({ en: `Category "${oldName}" renamed to "${trimmedNewName}" for ${typeText}.`, es: `Categoría "${oldName}" renombrada a "${trimmedNewName}" para ${typeText}.` }) });
     return true;
-  }, [toast]);
+  }, [toast, getUIText]);
 
   const renameIncomeCategory = useCallback((oldName: string, newName: string) => {
     return renameCategory(oldName, newName, incomeCategories, setIncomeCategories, 'income');
@@ -85,9 +89,10 @@ export const CategoryProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [expenseCategories, setExpenseCategories, renameCategory]);
   
   const deleteCategory = useCallback((categoryName: string, setCategories: Function, type: 'income' | 'expense') => {
+    const typeText = type === 'income' ? getUIText({ en: 'income', es: 'ingreso' }) : getUIText({ en: 'expense', es: 'gasto' });
     setCategories((prev: string[]) => prev.filter(cat => cat !== categoryName));
-    toast({ title: 'Success', description: `Category "${categoryName}" deleted for ${type}.` });
-  }, [toast]);
+    toast({ title: getUIText({ en: 'Success', es: 'Éxito' }), description: getUIText({ en: `Category "${categoryName}" deleted for ${typeText}.`, es: `Categoría "${categoryName}" eliminada para ${typeText}.` }) });
+  }, [toast, getUIText]);
 
   const deleteIncomeCategory = useCallback((categoryName: string) => {
     deleteCategory(categoryName, setIncomeCategories, 'income');
@@ -100,14 +105,14 @@ export const CategoryProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const replaceAllCategories = useCallback((newIncome: string[], newExpense: string[]) => {
     setIncomeCategories(newIncome.sort((a,b) => a.localeCompare(b)));
     setExpenseCategories(newExpense.sort((a,b) => a.localeCompare(b)));
-    toast({ title: 'Categories Imported', description: 'Income and expense categories have been replaced.' });
-  }, [setIncomeCategories, setExpenseCategories, toast]);
+    toast({ title: getUIText({ en: 'Categories Imported', es: 'Categorías Importadas' }), description: getUIText({ en: 'Income and expense categories have been replaced.', es: 'Las categorías de ingresos y gastos han sido reemplazadas.' }) });
+  }, [setIncomeCategories, setExpenseCategories, toast, getUIText]);
 
   const resetAllCategoriesToDefaults = useCallback(() => {
     setIncomeCategories([...DEFAULT_INCOME_CATEGORIES].sort((a,b) => a.localeCompare(b)));
     setExpenseCategories([...DEFAULT_EXPENSE_CATEGORIES].sort((a,b) => a.localeCompare(b)));
-    toast({ title: 'Categories Reset', description: 'All categories have been reset to defaults.' });
-  }, [setIncomeCategories, setExpenseCategories, toast]);
+    toast({ title: getUIText({ en: 'Categories Reset', es: 'Categorías Restablecidas' }), description: getUIText({ en: 'All categories have been reset to defaults.', es: 'Todas las categorías han sido restablecidas a los valores predeterminados.' }) });
+  }, [setIncomeCategories, setExpenseCategories, toast, getUIText]);
 
 
   const contextValue = useMemo(() => ({

@@ -9,6 +9,7 @@ import { formatISO, startOfDay, endOfDay } from 'date-fns';
 import { usePaymentMethods } from './payment-method-provider';
 import { useCurrency } from './currency-provider'; 
 import { useToast } from '@/hooks/use-toast';
+import { useLanguage } from './language-provider'; // Import useLanguage
 
 interface TransactionsContextType {
   transactions: Transaction[]; 
@@ -27,6 +28,7 @@ export const TransactionsProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const { adjustPaymentMethodBalance } = usePaymentMethods(); 
   const { convertToUSD, selectedCurrency } = useCurrency();
   const { toast } = useToast();
+  const { getUIText } = useLanguage(); // Use language context
 
   const addTransaction = useCallback((transactionDataInSelectedCurrency: Omit<Transaction, 'id'>) => {
     const amountInUSD = convertToUSD(transactionDataInSelectedCurrency.amount, selectedCurrency.code);
@@ -135,14 +137,14 @@ export const TransactionsProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const replaceAllTransactions = useCallback((newTransactions: Transaction[]) => {
     setTransactions(newTransactions.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
     console.warn("Transactions replaced. Payment method balances may need manual verification or a more advanced import process to be accurate.");
-  }, [setTransactions]);
+    toast({ title: getUIText({ en: "Warning", es: "Advertencia" }), description: getUIText({ en: "Transactions replaced. Balance account current balances may be incorrect and require manual recalculation or a future import improvement.", es: "Transacciones reemplazadas. Los saldos actuales de las cuentas de saldo podrían ser incorrectos y requerir un recálculo manual o una mejora futura en la importación." }), variant: "default", duration: 10000 });
+
+  }, [setTransactions, getUIText, toast]);
 
   const deleteAllTransactions = useCallback(() => {
     setTransactions([]);
-    // Note: This does NOT automatically reset related payment method balances.
-    // The resetAllPaymentMethodsToDefaults should be called separately if a full reset is intended.
-    toast({ title: 'All Transactions Deleted', description: 'All transaction records have been cleared.' });
-  }, [setTransactions, toast]);
+    toast({ title: getUIText({ en: 'All Transactions Deleted', es: 'Todas las Transacciones Eliminadas' }), description: getUIText({ en: 'All transaction records have been cleared.', es: 'Todos los registros de transacciones han sido eliminados.' }) });
+  }, [setTransactions, toast, getUIText]);
   
   const contextValue = useMemo(() => ({
     transactions, 

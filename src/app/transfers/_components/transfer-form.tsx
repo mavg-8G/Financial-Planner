@@ -30,20 +30,21 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-// Removed useToast import, not directly used here
 import { TransferSchema } from '@/lib/schemas';
 import { cn } from '@/lib/utils';
 import { usePaymentMethods } from '@/contexts/payment-method-provider';
 import { useTransfers } from '@/contexts/transfer-provider';
-import { useCurrency } from '@/contexts/currency-provider'; // Import useCurrency
+import { useCurrency } from '@/contexts/currency-provider';
+import { useLanguage } from '@/contexts/language-provider';
+import { commonTranslations } from '@/lib/localization-utils';
 
-// FormData amounts will be in selectedCurrency
 type TransferFormData = z.infer<typeof TransferSchema>;
 
 export function TransferForm() {
-  const { paymentMethods, formatCurrency: formatPaymentMethodBalance } = usePaymentMethods(); // Renamed to avoid conflict
+  const { paymentMethods } = usePaymentMethods();
   const { addTransfer } = useTransfers();
-  const { selectedCurrency, formatCurrency } = useCurrency(); // Use formatCurrency for display consistently
+  const { selectedCurrency, formatCurrency: displayCurrency } = useCurrency();
+  const { getUIText } = useLanguage();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -55,17 +56,16 @@ export function TransferForm() {
     defaultValues: {
       fromPaymentMethodId: '',
       toPaymentMethodId: '',
-      amount: 0, // In selectedCurrency
-      fee: 0,    // In selectedCurrency
+      amount: 0,
+      fee: 0,
       date: format(new Date(), 'yyyy-MM-dd'),
       description: '',
     },
   });
 
-  const onSubmit = async (data: TransferFormData) => { // data amounts are in selectedCurrency
+  const onSubmit = async (data: TransferFormData) => {
     if (!mounted) return;
     
-    // addTransfer expects amount in selectedCurrency
     const success = await addTransfer({
         ...data,
         fee: data.fee || 0, 
@@ -86,8 +86,20 @@ export function TransferForm() {
   const formDisabled = !mounted || paymentMethods.length < 2;
   let disabledMessage = "";
   if (paymentMethods.length < 2 && mounted) {
-    disabledMessage = "You need at least two payment methods to make a transfer.";
+    disabledMessage = getUIText({ en: "You need at least two balance accounts to make a transfer.", es: "Necesitas al menos dos cuentas de saldo para realizar una transferencia." });
   }
+
+  const fromAccountLabel = getUIText({ en: "From Account", es: "Desde Cuenta" });
+  const toAccountLabel = getUIText({ en: "To Account", es: "Hacia Cuenta" });
+  const selectSourcePlaceholder = getUIText({ en: "Select source account", es: "Seleccionar cuenta de origen" });
+  const selectDestPlaceholder = getUIText({ en: "Select destination account", es: "Seleccionar cuenta de destino" });
+  const amountLabel = getUIText({ en: "Amount to Transfer", es: "Monto a Transferir" });
+  const feeLabel = getUIText({ en: "Transfer Fee (Optional)", es: "Comisión de Transferencia (Opcional)" });
+  const dateLabel = getUIText({ en: "Date of Transfer", es: "Fecha de Transferencia" });
+  const pickDatePlaceholder = getUIText({ en: "Pick a date", es: "Elige una fecha" });
+  const descriptionLabel = getUIText({ en: "Description (Optional)", es: "Descripción (Opcional)" });
+  const descriptionPlaceholder = getUIText({ en: "e.g., Monthly credit card payment", es: "Ej: Pago mensual tarjeta de crédito" });
+  const completeTransferButtonText = getUIText({ en: "Complete Transfer", es: "Completar Transferencia" });
 
 
   return (
@@ -98,7 +110,7 @@ export function TransferForm() {
           name="fromPaymentMethodId"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>From Account</FormLabel>
+              <FormLabel>{fromAccountLabel}</FormLabel>
               <Select
                 onValueChange={field.onChange}
                 value={field.value}
@@ -106,14 +118,13 @@ export function TransferForm() {
               >
                 <FormControl>
                   <SelectTrigger>
-                    <SelectValue placeholder={!mounted ? "Loading..." : "Select source account"} />
+                    <SelectValue placeholder={!mounted ? getUIText(commonTranslations.loading) : selectSourcePlaceholder} />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
                   {paymentMethods.map((pm) => (
                     <SelectItem key={`from-${pm.id}`} value={pm.id}>
-                      {/* pm.currentBalance is in USD, format it */}
-                      {pm.name} ({formatCurrency(pm.currentBalance)})
+                      {pm.name} ({displayCurrency(pm.currentBalance)})
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -128,7 +139,7 @@ export function TransferForm() {
           name="toPaymentMethodId"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>To Account</FormLabel>
+              <FormLabel>{toAccountLabel}</FormLabel>
               <Select
                 onValueChange={field.onChange}
                 value={field.value}
@@ -136,7 +147,7 @@ export function TransferForm() {
               >
                 <FormControl>
                   <SelectTrigger>
-                    <SelectValue placeholder={!mounted ? "Loading..." : "Select destination account"} />
+                    <SelectValue placeholder={!mounted ? getUIText(commonTranslations.loading) : selectDestPlaceholder} />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
@@ -144,8 +155,7 @@ export function TransferForm() {
                     .filter(pm => pm.id !== form.watch('fromPaymentMethodId')) 
                     .map((pm) => (
                     <SelectItem key={`to-${pm.id}`} value={pm.id}>
-                      {/* pm.currentBalance is in USD, format it */}
-                      {pm.name} ({formatCurrency(pm.currentBalance)})
+                      {pm.name} ({displayCurrency(pm.currentBalance)})
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -160,7 +170,7 @@ export function TransferForm() {
           name="amount"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Amount to Transfer ({selectedCurrency.symbol})</FormLabel>
+              <FormLabel>{amountLabel} ({selectedCurrency.symbol})</FormLabel>
               <FormControl>
                 <Input 
                   type="number" 
@@ -180,7 +190,7 @@ export function TransferForm() {
           name="fee"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Transfer Fee ({selectedCurrency.symbol}) (Optional)</FormLabel>
+              <FormLabel>{feeLabel} ({selectedCurrency.symbol})</FormLabel>
               <FormControl>
                 <Input 
                   type="number" 
@@ -200,7 +210,7 @@ export function TransferForm() {
           name="date"
           render={({ field }) => (
             <FormItem className="flex flex-col">
-              <FormLabel>Date of Transfer</FormLabel>
+              <FormLabel>{dateLabel}</FormLabel>
               <Popover>
                 <PopoverTrigger asChild>
                   <FormControl>
@@ -215,7 +225,7 @@ export function TransferForm() {
                       {field.value && mounted ? (
                         format(new Date(field.value), "PPP")
                       ) : (
-                        <span>Pick a date</span>
+                        <span>{pickDatePlaceholder}</span>
                       )}
                       <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                     </Button>
@@ -241,10 +251,10 @@ export function TransferForm() {
           name="description"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Description (Optional)</FormLabel>
+              <FormLabel>{descriptionLabel}</FormLabel>
               <FormControl>
                 <Input 
-                  placeholder="e.g., Monthly credit card payment" 
+                  placeholder={descriptionPlaceholder}
                   {...field} 
                   value={field.value ?? ''}
                 />
@@ -262,7 +272,7 @@ export function TransferForm() {
 
         <Button type="submit" className="w-full bg-accent hover:bg-accent/90 text-accent-foreground" disabled={formDisabled}>
           <Send className="mr-2 h-4 w-4" />
-          Complete Transfer
+          {completeTransferButtonText}
         </Button>
       </form>
     </Form>
