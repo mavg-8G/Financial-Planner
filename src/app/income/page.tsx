@@ -1,6 +1,6 @@
 
 "use client";
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { TransactionForm } from '@/components/transactions/transaction-form';
 import { TransactionsList } from '@/components/transactions/transactions-list';
 import { useTransactions } from '@/contexts/transactions-provider';
@@ -14,14 +14,20 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog';
+import { commonTranslations } from '@/lib/localization-utils';
 
 export default function IncomePage() {
   const { getFilteredTransactions } = useTransactions();
-  const { getUIText } = useLanguage();
+  const { getUIText, selectedLanguage } = useLanguage();
   const incomeTransactions = getFilteredTransactions({ type: 'income' });
 
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [transactionToEdit, setTransactionToEdit] = useState<Transaction | null>(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const handleOpenEditDialog = (transaction: Transaction) => {
     setTransactionToEdit(transaction);
@@ -32,6 +38,28 @@ export default function IncomePage() {
     setIsEditDialogOpen(false);
     setTransactionToEdit(null); 
   };
+
+  if (!mounted) {
+    return (
+      <div className="container mx-auto py-8">
+        <h1 className="text-3xl font-bold mb-8 text-foreground">Income</h1>
+        <div className="grid md:grid-cols-3 gap-8">
+          <div className="md:col-span-1">
+            <Card className="shadow-lg">
+              <CardHeader><CardTitle className="text-xl">Add New Income</CardTitle></CardHeader>
+              <CardContent><p>{commonTranslations.loading[selectedLanguage]}</p></CardContent>
+            </Card>
+          </div>
+          <div className="md:col-span-2">
+            <Card className="shadow-lg">
+              <CardHeader><CardTitle className="text-xl">Income History</CardTitle></CardHeader>
+              <CardContent><p>{commonTranslations.loading[selectedLanguage]}</p></CardContent>
+            </Card>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const pageTitle = getUIText({ en: "Income", es: "Ingresos" });
   const addNewTitle = getUIText({ en: "Add New Income", es: "Añadir Nuevo Ingreso" });
