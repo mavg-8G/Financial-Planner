@@ -21,7 +21,7 @@ export function ThemeSwitcher() {
 
   if (!mounted) {
     return (
-      <Button variant="ghost" size="icon" aria-label={toggleThemeLabel} disabled>
+      <Button variant="ghost" size="icon" aria-label="Toggle theme" disabled>
         <Sun className="h-5 w-5" /> 
       </Button>
     );

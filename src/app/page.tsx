@@ -24,7 +24,8 @@ export default function DashboardPage() {
   const { getFilteredTransactions, transactions: allTransactions } = useTransactions();
   const { paymentMethods } = usePaymentMethods();
   const { formatCurrency } = useCurrency();
-  const { getUIText } = useLanguage();
+  const { getUIText, selectedLanguage } = useLanguage(); // Added selectedLanguage
+  const [mounted, setMounted] = useState(false); // Added mounted state
   const [dateFilterOption, setDateFilterOption] = useState<DateFilterOption>('This Month');
   const [currentDate, setCurrentDate] = useState<Date | null>(null);
 
@@ -43,6 +44,7 @@ export default function DashboardPage() {
 
   useEffect(() => {
     setCurrentDate(new Date());
+    setMounted(true); // Set mounted to true
   }, []);
 
   const dateRange = useMemo(() => {
@@ -200,8 +202,8 @@ export default function DashboardPage() {
   };
 
 
-  if (!currentDate) {
-    return <div className="flex items-center justify-center h-full"><p>{getUIText({ en: "Loading dashboard...", es: "Cargando panel..." })}</p></div>;
+  if (!mounted || !currentDate) { // Check for mounted here
+    return <div className="flex items-center justify-center h-full"><p>Loading dashboard...</p></div>; // Hardcode English for initial render
   }
 
   const dashboardTitle = getUIText({ en: "Dashboard", es: "Panel de Control" });
@@ -237,6 +239,7 @@ export default function DashboardPage() {
   const generatingForecastText = getUIText({ en: "Generating forecast...", es: "Generando previsión..." });
   const forecastSummaryTitle = getUIText({ en: "Forecast Summary:", es: "Resumen de la Previsión:" });
   const keyObservationsTitle = getUIText({ en: "Key Observations:", es: "Observaciones Clave:" });
+  const dateFilterLabel = selectedLanguage === 'es' ? (dateFilterOption === "This Month" ? "Este Mes" : dateFilterOption === "This Year" ? "Este Año" : dateFilterOption === "This Week" ? "Esta Semana" : "Hoy") : dateFilterOption;
 
 
   return (
@@ -262,7 +265,7 @@ export default function DashboardPage() {
         <TabsContent value="charts">
           <Card className="shadow-lg">
             <CardHeader>
-              <CardTitle className="text-xl">{incomeVsExpensesTitle} ({getUIText({en: dateFilterOption, es: dateFilterOption === "This Month" ? "Este Mes" : dateFilterOption === "This Year" ? "Este Año" : dateFilterOption === "This Week" ? "Esta Semana" : "Hoy"})})</CardTitle>
+              <CardTitle className="text-xl">{incomeVsExpensesTitle} ({dateFilterLabel})</CardTitle>
             </CardHeader>
             <CardContent>
               <TransactionsChart transactions={filteredTransactionsForChartAndSummary} dateFilterOption={dateFilterOption} />
@@ -283,7 +286,7 @@ export default function DashboardPage() {
               <CardHeader>
                 <CardTitle className="text-xl flex items-center">
                   <Eye className="h-5 w-5 mr-2 text-primary" />
-                  {spendingPatternsTitle} ({getUIText({en: dateFilterOption, es: dateFilterOption === "This Month" ? "Este Mes" : dateFilterOption === "This Year" ? "Este Año" : dateFilterOption === "This Week" ? "Esta Semana" : "Hoy"})})
+                  {spendingPatternsTitle} ({dateFilterLabel})
                 </CardTitle>
                 <CardDescription>{spendingPatternsDesc}</CardDescription>
               </CardHeader>
@@ -291,7 +294,7 @@ export default function DashboardPage() {
                 {!analysisResult && !isAnalyzing && !analysisError && (
                   <Button onClick={handleAnalyzeSpending} disabled={isAnalyzing}>
                     <Send className="mr-2 h-4 w-4" />
-                    {analyzeButtonText} ({getUIText({en: dateFilterOption, es: dateFilterOption === "This Month" ? "Este Mes" : dateFilterOption === "This Year" ? "Este Año" : dateFilterOption === "This Week" ? "Esta Semana" : "Hoy"})})
+                    {analyzeButtonText} ({dateFilterLabel})
                   </Button>
                 )}
                 {isAnalyzing && (
@@ -349,7 +352,7 @@ export default function DashboardPage() {
                     )}
                     <Button onClick={handleAnalyzeSpending} variant="outline" className="mt-4">
                         <Send className="mr-2 h-4 w-4" />
-                        {reanalyzeButtonText} ({getUIText({en: dateFilterOption, es: dateFilterOption === "This Month" ? "Este Mes" : dateFilterOption === "This Year" ? "Este Año" : dateFilterOption === "This Week" ? "Esta Semana" : "Hoy"})})
+                        {reanalyzeButtonText} ({dateFilterLabel})
                     </Button>
                   </div>
                 )}
@@ -360,7 +363,7 @@ export default function DashboardPage() {
               <CardHeader>
                 <CardTitle className="text-xl flex items-center">
                   <Sparkles className="h-5 w-5 mr-2 text-yellow-500" />
-                  {savingsRecTitle} ({getUIText({en: dateFilterOption, es: dateFilterOption === "This Month" ? "Este Mes" : dateFilterOption === "This Year" ? "Este Año" : dateFilterOption === "This Week" ? "Esta Semana" : "Hoy"})})
+                  {savingsRecTitle} ({dateFilterLabel})
                 </CardTitle>
                 <CardDescription>{savingsRecDesc}</CardDescription>
               </CardHeader>
@@ -368,7 +371,7 @@ export default function DashboardPage() {
                 {!savingsRecommendations && !isGeneratingSavings && !savingsError && (
                   <Button onClick={handleGenerateSavingsRecommendations} disabled={isGeneratingSavings}>
                     <Sparkles className="mr-2 h-4 w-4" />
-                    {getRecButtonText} ({getUIText({en: dateFilterOption, es: dateFilterOption === "This Month" ? "Este Mes" : dateFilterOption === "This Year" ? "Este Año" : dateFilterOption === "This Week" ? "Esta Semana" : "Hoy"})})
+                    {getRecButtonText} ({dateFilterLabel})
                   </Button>
                 )}
                 {isGeneratingSavings && (
@@ -397,7 +400,7 @@ export default function DashboardPage() {
                     )}
                     <Button onClick={handleGenerateSavingsRecommendations} variant="outline" className="mt-4">
                         <Sparkles className="mr-2 h-4 w-4" />
-                        {regenerateButtonText} ({getUIText({en: dateFilterOption, es: dateFilterOption === "This Month" ? "Este Mes" : dateFilterOption === "This Year" ? "Este Año" : dateFilterOption === "This Week" ? "Esta Semana" : "Hoy"})})
+                        {regenerateButtonText} ({dateFilterLabel})
                     </Button>
                   </div>
                 )}
@@ -408,7 +411,7 @@ export default function DashboardPage() {
               <CardHeader>
                 <CardTitle className="text-xl flex items-center">
                   <ArrowUpRightSquare className="h-5 w-5 mr-2 text-green-500" />
-                  {forecastTitle} ({getUIText({en: dateFilterOption, es: dateFilterOption === "This Month" ? "Este Mes" : dateFilterOption === "This Year" ? "Este Año" : dateFilterOption === "This Week" ? "Esta Semana" : "Hoy"})})
+                  {forecastTitle} ({dateFilterLabel})
                 </CardTitle>
                 <CardDescription>{forecastDesc}</CardDescription>
               </CardHeader>
@@ -416,7 +419,7 @@ export default function DashboardPage() {
                 {!financialForecast && !isGeneratingForecast && !forecastError && (
                   <Button onClick={handleGenerateFinancialForecast} disabled={isGeneratingForecast}>
                     <ArrowUpRightSquare className="mr-2 h-4 w-4" />
-                    {generateForecastButtonText} ({getUIText({en: dateFilterOption, es: dateFilterOption === "This Month" ? "Este Mes" : dateFilterOption === "This Year" ? "Este Año" : dateFilterOption === "This Week" ? "Esta Semana" : "Hoy"})})
+                    {generateForecastButtonText} ({dateFilterLabel})
                   </Button>
                 )}
                 {isGeneratingForecast && (
@@ -449,7 +452,7 @@ export default function DashboardPage() {
                     )}
                     <Button onClick={handleGenerateFinancialForecast} variant="outline" className="mt-4">
                         <ArrowUpRightSquare className="mr-2 h-4 w-4" />
-                        {regenerateButtonText} ({getUIText({en: dateFilterOption, es: dateFilterOption === "This Month" ? "Este Mes" : dateFilterOption === "This Year" ? "Este Año" : dateFilterOption === "This Week" ? "Esta Semana" : "Hoy"})})
+                        {regenerateButtonText} ({dateFilterLabel})
                     </Button>
                   </div>
                 )}
