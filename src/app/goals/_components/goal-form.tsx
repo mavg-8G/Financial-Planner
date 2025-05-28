@@ -54,6 +54,12 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
 
   const form = useForm<GoalFormData>({
     resolver: zodResolver(GoalSchema),
+    defaultValues: { // Initialize with default values
+      name: '',
+      targetAmount: 0,
+      targetDate: format(new Date(), 'yyyy-MM-dd'),
+      description: '',
+    }
   });
 
   useEffect(() => {
@@ -66,7 +72,7 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
         description: goalToEdit.description || '',
       });
     } else {
-      form.reset({
+      form.reset({ // This will still apply if mode switches back to 'add' or for explicit reset
         name: '',
         targetAmount: 0,
         targetDate: format(new Date(), 'yyyy-MM-dd'),
@@ -81,7 +87,7 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
     const goalDataPayload = {
       name: data.name,
       targetAmount: Number(data.targetAmount), // Handled by provider for currency conversion
-      targetDate: data.date, // react-hook-form might rename date to data.date
+      targetDate: data.targetDate, // Use data.targetDate directly, as form.reset sets it in yyyy-MM-dd
       description: data.description,
     };
 
@@ -93,11 +99,17 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
     }
     
     if (success) {
+      toast({
+        title: getUIText(commonTranslations.success),
+        description: mode === 'add' 
+          ? getUIText({ en: `Goal "${data.name}" added.`, es: `Meta "${data.name}" añadida.` })
+          : getUIText({ en: `Goal "${data.name}" updated.`, es: `Meta "${data.name}" actualizada.` }),
+      });
       if (onFormSubmitSuccess) {
         onFormSubmitSuccess();
       }
       if (mode === 'add') {
-        form.reset({
+        form.reset({ // Reset to initial defaults for 'add' mode
           name: '',
           targetAmount: 0,
           targetDate: format(new Date(), 'yyyy-MM-dd'),
@@ -151,6 +163,8 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
                   type="number" 
                   placeholder="0.00" 
                   {...field} 
+                  // If defaultValues are set in useForm, field.value should not be undefined.
+                  // This logic handles showing placeholder for 0 in add mode.
                   value={field.value === 0 && mode === 'add' ? '' : String(field.value)}
                   onChange={e => field.onChange(parseFloat(e.target.value) || 0)} 
                 />
@@ -210,7 +224,7 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
                 <Textarea 
                   placeholder={descriptionPlaceholder}
                   {...field} 
-                  value={field.value ?? ''}
+                  value={field.value ?? ''} // Ensures value is always a string
                 />
               </FormControl>
               <FormMessage />
@@ -225,3 +239,4 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
     </Form>
   );
 }
+
