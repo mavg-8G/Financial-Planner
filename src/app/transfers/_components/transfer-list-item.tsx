@@ -2,18 +2,21 @@
 "use client";
 import type React from 'react';
 import { format } from 'date-fns';
-import { ArrowRightLeft, Landmark, CreditCard, DollarSign, Wallet as WalletIcon } from 'lucide-react';
-import type { Transfer, PaymentMethod } from '@/lib/types';
+import { ArrowRightLeft, Landmark, CreditCard, DollarSign, Wallet as WalletIcon, Target } from 'lucide-react';
+import type { Transfer, PaymentMethod, Goal } from '@/lib/types'; // Added Goal
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { usePaymentMethods } from '@/contexts/payment-method-provider';
 import { useCurrency } from '@/contexts/currency-provider';
 import { useLanguage } from '@/contexts/language-provider';
+import { useGoals } from '@/contexts/goal-provider'; // Added useGoals
+import { GOAL_ID_PREFIX } from '@/lib/constants'; // Added GOAL_ID_PREFIX
 
 interface TransferListItemProps {
   transfer: Transfer;
 }
 
-const PaymentMethodIcon = ({ type }: { type: PaymentMethod['type'] | undefined }) => {
+const DestinationIcon = ({ type, isGoal }: { type: PaymentMethod['type'] | undefined, isGoal?: boolean }) => {
+  if (isGoal) return <Target className="h-4 w-4 text-purple-500" />;
   if (!type) return <WalletIcon className="h-4 w-4 text-muted-foreground" />;
   switch (type) {
     case 'Bank Account': return <Landmark className="h-4 w-4 text-blue-500" />;
@@ -26,11 +29,30 @@ const PaymentMethodIcon = ({ type }: { type: PaymentMethod['type'] | undefined }
 
 export function TransferListItem({ transfer }: TransferListItemProps) {
   const { getPaymentMethodById } = usePaymentMethods();
+  const { getGoalById } = useGoals(); // Get useGoals
   const { formatCurrency } = useCurrency();
   const { getUIText } = useLanguage();
 
   const fromAccount = getPaymentMethodById(transfer.fromPaymentMethodId);
-  const toAccount = getPaymentMethodById(transfer.toPaymentMethodId);
+  
+  let toName = getUIText({ en: 'N/A', es: 'N/D' });
+  let toType: PaymentMethod['type'] | undefined = undefined;
+  let isGoalDestination = false;
+
+  if (transfer.toPaymentMethodId.startsWith(GOAL_ID_PREFIX)) {
+    const goalId = transfer.toPaymentMethodId.substring(GOAL_ID_PREFIX.length);
+    const goal = getGoalById(goalId);
+    if (goal) {
+      toName = `${goal.name} (${getUIText({en: "Goal", es: "Meta"})})`;
+      isGoalDestination = true;
+    }
+  } else {
+    const toAccount = getPaymentMethodById(transfer.toPaymentMethodId);
+    if (toAccount) {
+      toName = toAccount.name;
+      toType = toAccount.type;
+    }
+  }
 
   const formattedDate = format(new Date(transfer.date), 'MMM dd, yyyy');
   const notAvailableText = getUIText({ en: 'N/A', es: 'N/D' });
@@ -56,15 +78,15 @@ export function TransferListItem({ transfer }: TransferListItemProps) {
           <div className="flex items-center justify-between">
             <span className="font-medium text-muted-foreground">{getUIText({ en: "From:", es: "Desde:" })}</span>
             <div className="flex items-center gap-2">
-              <PaymentMethodIcon type={fromAccount?.type} />
+              <DestinationIcon type={fromAccount?.type} />
               <span>{fromAccount ? fromAccount.name : notAvailableText}</span>
             </div>
           </div>
           <div className="flex items-center justify-between">
             <span className="font-medium text-muted-foreground">{getUIText({ en: "To:", es: "Hacia:" })}</span>
              <div className="flex items-center gap-2">
-              <PaymentMethodIcon type={toAccount?.type} />
-              <span>{toAccount ? toAccount.name : notAvailableText}</span>
+              <DestinationIcon type={toType} isGoal={isGoalDestination} />
+              <span>{toName}</span>
             </div>
           </div>
           {transfer.description && (

@@ -29,6 +29,8 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  SelectGroup,
+  SelectLabel,
 } from '@/components/ui/select';
 import { TransferSchema } from '@/lib/schemas';
 import { cn } from '@/lib/utils';
@@ -37,11 +39,14 @@ import { useTransfers } from '@/contexts/transfer-provider';
 import { useCurrency } from '@/contexts/currency-provider';
 import { useLanguage } from '@/contexts/language-provider';
 import { commonTranslations } from '@/lib/localization-utils';
+import { useGoals } from '@/contexts/goal-provider';
+import { GOAL_ID_PREFIX } from '@/lib/constants';
 
 type TransferFormData = z.infer<typeof TransferSchema>;
 
 export function TransferForm() {
   const { paymentMethods } = usePaymentMethods();
+  const { goals } = useGoals();
   const { addTransfer } = useTransfers();
   const { selectedCurrency, formatCurrency: displayCurrency } = useCurrency();
   const { getUIText } = useLanguage();
@@ -83,23 +88,28 @@ export function TransferForm() {
     }
   };
   
-  const formDisabled = !mounted || paymentMethods.length < 2;
+  const formDisabled = !mounted || paymentMethods.length < 1; // Need at least one source account
   let disabledMessage = "";
-  if (paymentMethods.length < 2 && mounted) {
-    disabledMessage = getUIText({ en: "You need at least two balance accounts to make a transfer.", es: "Necesitas al menos dos cuentas de saldo para realizar una transferencia." });
+  if (paymentMethods.length < 1 && mounted) {
+    disabledMessage = getUIText({ en: "You need at least one balance account to make a transfer.", es: "Necesitas al menos una cuenta de saldo para realizar una transferencia." });
+  } else if (paymentMethods.length === 0 && goals.length === 0 && mounted){
+     disabledMessage = getUIText({ en: "You need at least one balance account or goal to select as a destination.", es: "Necesitas al menos una cuenta de saldo o una meta para seleccionar como destino." });
   }
 
+
   const fromAccountLabel = getUIText({ en: "From Account", es: "Desde Cuenta" });
-  const toAccountLabel = getUIText({ en: "To Account", es: "Hacia Cuenta" });
+  const toAccountLabel = getUIText({ en: "To (Account or Goal)", es: "Hacia (Cuenta o Meta)" });
   const selectSourcePlaceholder = getUIText({ en: "Select source account", es: "Seleccionar cuenta de origen" });
-  const selectDestPlaceholder = getUIText({ en: "Select destination account", es: "Seleccionar cuenta de destino" });
+  const selectDestPlaceholder = getUIText({ en: "Select destination", es: "Seleccionar destino" });
   const amountLabel = getUIText({ en: "Amount to Transfer", es: "Monto a Transferir" });
   const feeLabel = getUIText({ en: "Transfer Fee (Optional)", es: "Comisión de Transferencia (Opcional)" });
   const dateLabel = getUIText({ en: "Date of Transfer", es: "Fecha de Transferencia" });
   const pickDatePlaceholder = getUIText({ en: "Pick a date", es: "Elige una fecha" });
   const descriptionLabel = getUIText({ en: "Description (Optional)", es: "Descripción (Opcional)" });
-  const descriptionPlaceholder = getUIText({ en: "e.g., Monthly credit card payment", es: "Ej: Pago mensual tarjeta de crédito" });
+  const descriptionPlaceholder = getUIText({ en: "e.g., Monthly credit card payment, Contribution to Vacation Fund", es: "Ej: Pago mensual tarjeta de crédito, Contribución al Fondo de Vacaciones" });
   const completeTransferButtonText = getUIText({ en: "Complete Transfer", es: "Completar Transferencia" });
+  const balanceAccountsGroupLabel = getUIText({en: "Balance Accounts", es: "Cuentas de Saldo"});
+  const financialGoalsGroupLabel = getUIText({en: "Financial Goals", es: "Metas Financieras"});
 
 
   return (
@@ -143,7 +153,7 @@ export function TransferForm() {
               <Select
                 onValueChange={field.onChange}
                 value={field.value}
-                disabled={!mounted || paymentMethods.length === 0}
+                disabled={!mounted || (paymentMethods.length === 0 && goals.length === 0)}
               >
                 <FormControl>
                   <SelectTrigger>
@@ -151,13 +161,28 @@ export function TransferForm() {
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
-                  {paymentMethods
-                    .filter(pm => pm.id !== form.watch('fromPaymentMethodId')) 
-                    .map((pm) => (
-                    <SelectItem key={`to-${pm.id}`} value={pm.id}>
-                      {pm.name} ({displayCurrency(pm.currentBalance)})
-                    </SelectItem>
-                  ))}
+                  {paymentMethods.length > 0 && (
+                    <SelectGroup>
+                      <SelectLabel>{balanceAccountsGroupLabel}</SelectLabel>
+                      {paymentMethods
+                        .filter(pm => pm.id !== form.watch('fromPaymentMethodId')) 
+                        .map((pm) => (
+                        <SelectItem key={`to-pm-${pm.id}`} value={pm.id}>
+                          {pm.name} ({displayCurrency(pm.currentBalance)})
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  )}
+                  {goals.length > 0 && (
+                    <SelectGroup>
+                       <SelectLabel>{financialGoalsGroupLabel}</SelectLabel>
+                       {goals.map((goal) => (
+                         <SelectItem key={`to-goal-${goal.id}`} value={`${GOAL_ID_PREFIX}${goal.id}`}>
+                           {goal.name} ({getUIText({en: "Goal", es: "Meta"})})
+                         </SelectItem>
+                       ))}
+                    </SelectGroup>
+                  )}
                 </SelectContent>
               </Select>
               <FormMessage />

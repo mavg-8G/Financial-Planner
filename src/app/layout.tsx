@@ -8,8 +8,8 @@ import { CategoryProvider } from '@/contexts/category-provider';
 import { PaymentMethodProvider } from '@/contexts/payment-method-provider';
 import { TransferProvider } from '@/contexts/transfer-provider';
 import { CurrencyProvider } from '@/contexts/currency-provider';
-import { LanguageProvider } from '@/contexts/language-provider'; 
-import { GoalProvider } from '@/contexts/goal-provider'; // Import GoalProvider
+import { LanguageProvider } from '@/contexts/language-provider';
+import { GoalProvider } from '@/contexts/goal-provider';
 import { Toaster } from "@/components/ui/toaster";
 import {
   SidebarProvider,
@@ -58,13 +58,13 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
         <ThemeProvider defaultTheme="light">
-          <LanguageProvider> 
+          <LanguageProvider>
             <CurrencyProvider>
               <PaymentMethodProvider>
-                <CategoryProvider> 
+                <CategoryProvider>
                   <TransactionsProvider>
-                    <TransferProvider>
-                      <GoalProvider> {/* Add GoalProvider here */}
+                    <GoalProvider> {/* GoalProvider wraps TransferProvider */}
+                      <TransferProvider>
                         <SidebarProvider>
                           <Sidebar collapsible="icon">
                             <SidebarHeader className="p-4 border-b md:hidden">
@@ -102,9 +102,9 @@ export default function RootLayout({
                             </main>
                           </SidebarInset>
                         </SidebarProvider>
-                      </GoalProvider>
-                      <Toaster />
-                    </TransferProvider>
+                      </TransferProvider>
+                    </GoalProvider>
+                    <Toaster />
                   </TransactionsProvider>
                 </CategoryProvider>
               </PaymentMethodProvider>

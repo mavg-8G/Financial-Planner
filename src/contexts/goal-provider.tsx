@@ -16,14 +16,14 @@ interface GoalContextType {
   editGoal: (id: string, updatedGoalDataInSelectedCurrency: Omit<Goal, 'id' | 'currentAmount'>) => boolean;
   deleteGoal: (id: string) => void;
   getGoalById: (id: string) => Goal | undefined;
-  // Future: addFundsToGoal, etc.
+  contributeToGoal: (goalId: string, amountInUSD: number) => boolean;
 }
 
 const GoalContext = createContext<GoalContextType | undefined>(undefined);
 
 export const GoalProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { toast } = useToast();
-  const { selectedCurrency, convertToUSD } = useCurrency();
+  const { selectedCurrency, convertToUSD, formatCurrency } = useCurrency();
   const { getUIText } = useLanguage();
   const [goals, setGoals] = useLocalStorage<Goal[]>(LOCAL_STORAGE_KEYS.FINANCIAL_GOALS, []);
 
@@ -45,7 +45,7 @@ export const GoalProvider: React.FC<{ children: React.ReactNode }> = ({ children
       id: crypto.randomUUID(),
       name: name.trim(),
       targetAmount: targetAmountInUSD,
-      currentAmount: 0, // Initial current amount is 0
+      currentAmount: 0, 
       targetDate: formatISO(new Date(targetDate), { representation: 'date' }),
       description: description?.trim() || undefined,
       linkedAccountId: linkedAccountId || undefined,
@@ -110,13 +110,37 @@ export const GoalProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return goals.find(g => g.id === id);
   }, [goals]);
 
+  const contributeToGoal = useCallback((goalId: string, amountInUSD: number): boolean => {
+    const goal = goals.find(g => g.id === goalId);
+    if (!goal) {
+      toast({ title: getUIText({en: 'Error', es: 'Error'}), description: getUIText({en: 'Goal not found for contribution.', es: 'Meta no encontrada para contribución.'}), variant: 'destructive'});
+      return false;
+    }
+    if (amountInUSD <= 0) {
+      toast({ title: getUIText({en: 'Error', es: 'Error'}), description: getUIText({en: 'Contribution amount must be positive.', es: 'El monto de la contribución debe ser positivo.'}), variant: 'destructive'});
+      return false;
+    }
+
+    setGoals(prevGoals => 
+      prevGoals.map(g => 
+        g.id === goalId 
+        ? { ...g, currentAmount: g.currentAmount + amountInUSD } 
+        : g
+      )
+    );
+    toast({ title: getUIText({en: 'Funds Added to Goal', es: 'Fondos Añadidos a la Meta'}), description: `${formatCurrency(amountInUSD)} ${getUIText({en: 'added to', es: 'añadidos a'})} "${goal.name}".`});
+    return true;
+  }, [goals, setGoals, toast, getUIText, formatCurrency]);
+
+
   const contextValue = useMemo(() => ({
     goals,
     addGoal,
     editGoal,
     deleteGoal,
     getGoalById,
-  }), [goals, addGoal, editGoal, deleteGoal, getGoalById]);
+    contributeToGoal,
+  }), [goals, addGoal, editGoal, deleteGoal, getGoalById, contributeToGoal]);
 
   return <GoalContext.Provider value={contextValue}>{children}</GoalContext.Provider>;
 };
@@ -128,4 +152,3 @@ export const useGoals = () => {
   }
   return context;
 };
-

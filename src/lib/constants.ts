@@ -11,10 +11,11 @@ export const LOCAL_STORAGE_KEYS = {
   DEFAULT_CURRENCY: 'fiscalFlowDefaultCurrency',
   CONVERSION_RATES: 'fiscalFlowConversionRates',
   LANGUAGE_PREFERENCE: 'fiscalFlowLanguagePreference',
-  FINANCIAL_GOALS: 'fiscalFlowFinancialGoals', // New key for goals
+  FINANCIAL_GOALS: 'fiscalFlowFinancialGoals',
 };
 
 // Default categories - ensure "Internal Transfer In/Out" and "Transfer Fee" exist for transfers
+// Add "Savings for Goal" for goal contributions
 export const DEFAULT_INCOME_CATEGORIES = ['Salary', 'Freelance', 'Investment', 'Gift', 'Internal Transfer In', 'Other'] as const;
 export const DEFAULT_EXPENSE_CATEGORIES = ['Housing', 'Food', 'Transport', 'Utilities', 'Health', 'Entertainment', 'Education', 'Internal Transfer Out', 'Transfer Fee', 'Savings for Goal', 'Other'] as const;
 
@@ -74,3 +75,5 @@ export const APP_LANGUAGES: ReadonlyArray<{ code: string; name: string }> = [
 ] as const;
 
 export type AppLanguageCode = typeof APP_LANGUAGES[number]['code'];
+
+export const GOAL_ID_PREFIX = 'goal__';

@@ -1,6 +1,6 @@
 
 import { z } from 'zod';
-import { PAYMENT_METHOD_TYPES } from './constants';
+import { PAYMENT_METHOD_TYPES, GOAL_ID_PREFIX } from './constants';
 
 export const TransactionSchema = z.object({
   type: z.enum(['income', 'expense']),
@@ -27,15 +27,22 @@ export const PaymentMethodSchema = z.object({
 
 export const TransferSchema = z.object({
   fromPaymentMethodId: z.string().min(1, { message: "Source account is required." }),
-  toPaymentMethodId: z.string().min(1, { message: "Destination account is required." }),
+  toPaymentMethodId: z.string().min(1, { message: "Destination account or goal is required." }), // Can be a payment method ID or a prefixed goal ID
   amount: z.coerce.number().positive({ message: "Transfer amount must be positive." }),
   fee: z.coerce.number().min(0, { message: "Fee cannot be negative." }).optional().default(0),
   date: z.string().min(1, { message: "Date is required." }),
   description: z.string().optional(),
-}).refine(data => data.fromPaymentMethodId !== data.toPaymentMethodId, {
-  message: "Source and destination accounts cannot be the same.",
-  path: ["toPaymentMethodId"],
+}).refine(data => {
+    // Only apply same account check if destination is not a goal
+    if (!data.toPaymentMethodId.startsWith(GOAL_ID_PREFIX)) {
+        return data.fromPaymentMethodId !== data.toPaymentMethodId;
+    }
+    return true;
+}, {
+  message: "Source and destination balance accounts cannot be the same.",
+  path: ["toPaymentMethodId"], 
 });
+
 
 export const GoalSchema = z.object({
   name: z.string().min(1, { message: 'Goal name is required.' }),
@@ -45,4 +52,3 @@ export const GoalSchema = z.object({
   linkedAccountId: z.string().optional(),
   savingsCategoryId: z.string().optional(),
 });
-
