@@ -46,11 +46,13 @@ type TransferFormData = z.infer<typeof TransferSchema>;
 
 export function TransferForm() {
   const { paymentMethods } = usePaymentMethods();
-  const { goals } = useGoals();
+  const { getActiveGoals } = useGoals();
   const { addTransfer } = useTransfers();
   const { selectedCurrency, formatCurrency: displayCurrency } = useCurrency();
   const { getUIText } = useLanguage();
   const [mounted, setMounted] = useState(false);
+
+  const goals = mounted ? getActiveGoals() : [];
 
   useEffect(() => {
     setMounted(true);
@@ -303,3 +305,4 @@ export function TransferForm() {
     </Form>
   );
 }
+
