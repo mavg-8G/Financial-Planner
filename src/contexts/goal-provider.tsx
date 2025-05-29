@@ -3,8 +3,8 @@
 import type React from 'react';
 import { createContext, useContext, useCallback, useMemo } from 'react';
 import useLocalStorage from '@/hooks/use-local-storage';
-import { LOCAL_STORAGE_KEYS, DEFAULT_INCOME_CATEGORIES, DEFAULT_EXPENSE_CATEGORIES } from '@/lib/constants'; // Added DEFAULT_EXPENSE_CATEGORIES
-import type { Goal } from '@/lib/types';
+import { LOCAL_STORAGE_KEYS, DEFAULT_INCOME_CATEGORIES, DEFAULT_EXPENSE_CATEGORIES } from '@/lib/constants';
+import type { Goal, GoalStatus } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { useCurrency } from './currency-provider';
 import { useLanguage } from './language-provider';
@@ -13,11 +13,14 @@ import { useTransactions } from './transactions-provider';
 import { useCategories } from './category-provider';
 
 interface GoalContextType {
-  goals: Goal[];
-  addGoal: (goalDataInSelectedCurrency: Omit<Goal, 'id' | 'currentAmount'>) => boolean;
-  editGoal: (id: string, updatedGoalDataInSelectedCurrency: Omit<Goal, 'id' | 'currentAmount'>) => boolean;
-  deleteGoal: (id: string) => void;
+  allGoals: Goal[]; // Changed from 'goals' to 'allGoals'
+  addGoal: (goalDataInSelectedCurrency: Omit<Goal, 'id' | 'currentAmount' | 'status'>) => boolean;
+  editGoal: (id: string, updatedGoalDataInSelectedCurrency: Omit<Goal, 'id' | 'currentAmount' | 'status'>) => boolean;
+  archiveGoal: (id: string) => void; // Renamed from deleteGoal
   getGoalById: (id: string) => Goal | undefined;
+  getActiveGoals: () => Goal[];
+  getCompletedGoals: () => Goal[];
+  getArchivedGoals: () => Goal[];
   contributeToGoal: (goalId: string, amountInUSD: number) => boolean;
   withdrawFromGoal: (
     goalId: string, 
@@ -35,20 +38,20 @@ export const GoalProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const { toast } = useToast();
   const { selectedCurrency, convertToUSD, convertFromUSD, formatCurrency } = useCurrency();
   const { getUIText } = useLanguage();
-  const [goals, setGoals] = useLocalStorage<Goal[]>(LOCAL_STORAGE_KEYS.FINANCIAL_GOALS, []);
+  const [allGoals, setAllGoals] = useLocalStorage<Goal[]>(LOCAL_STORAGE_KEYS.FINANCIAL_GOALS, []);
   const { addTransaction } = useTransactions();
-  const { incomeCategories, expenseCategories, addIncomeCategory, addExpenseCategory } = useCategories(); // Added expenseCategories and addExpenseCategory
+  const { incomeCategories, expenseCategories, addIncomeCategory, addExpenseCategory } = useCategories(); 
 
 
-  const addGoal = useCallback((goalDataInSelectedCurrency: Omit<Goal, 'id' | 'currentAmount'>): boolean => {
+  const addGoal = useCallback((goalDataInSelectedCurrency: Omit<Goal, 'id' | 'currentAmount' | 'status'>): boolean => {
     const { name, targetAmount, targetDate, description, linkedAccountId, savingsCategoryId } = goalDataInSelectedCurrency;
 
     if (!name.trim()) {
       toast({ title: getUIText({ en: 'Error', es: 'Error' }), description: getUIText({ en: 'Goal name cannot be empty.', es: 'El nombre de la meta no puede estar vacío.' }), variant: 'destructive' });
       return false;
     }
-    if (goals.some(g => g.name.toLowerCase() === name.trim().toLowerCase())) {
-      toast({ title: getUIText({ en: 'Error', es: 'Error' }), description: getUIText({ en: `Goal "${name.trim()}" already exists.`, es: `La meta "${name.trim()}" ya existe.` }), variant: 'destructive' });
+    if (allGoals.some(g => g.name.toLowerCase() === name.trim().toLowerCase() && g.status === 'active')) {
+      toast({ title: getUIText({ en: 'Error', es: 'Error' }), description: getUIText({ en: `An active goal named "${name.trim()}" already exists.`, es: `Ya existe una meta activa con el nombre "${name.trim()}".` }), variant: 'destructive' });
       return false;
     }
 
@@ -59,20 +62,21 @@ export const GoalProvider: React.FC<{ children: React.ReactNode }> = ({ children
       name: name.trim(),
       targetAmount: targetAmountInUSD,
       currentAmount: 0, 
+      status: 'active',
       targetDate: formatISO(parseISO(targetDate), { representation: 'date' }),
       description: description?.trim() || undefined,
       linkedAccountId: linkedAccountId || undefined,
       savingsCategoryId: savingsCategoryId || undefined,
     };
-    setGoals(prev => [...prev, newGoal].sort((a, b) => new Date(a.targetDate).getTime() - new Date(b.targetDate).getTime()));
+    setAllGoals(prev => [...prev, newGoal].sort((a, b) => new Date(a.targetDate).getTime() - new Date(b.targetDate).getTime()));
     toast({ title: getUIText({ en: 'Goal Added', es: 'Meta Añadida' }), description: getUIText({ en: `Goal "${newGoal.name}" has been successfully added.`, es: `La meta "${newGoal.name}" ha sido añadida exitosamente.` }) });
     return true;
-  }, [goals, setGoals, toast, convertToUSD, selectedCurrency.code, getUIText]);
+  }, [allGoals, setAllGoals, toast, convertToUSD, selectedCurrency.code, getUIText]);
 
-  const editGoal = useCallback((id: string, updatedGoalDataInSelectedCurrency: Omit<Goal, 'id' | 'currentAmount'>): boolean => {
-    const existingGoal = goals.find(g => g.id === id);
-    if (!existingGoal) {
-      toast({ title: getUIText({ en: 'Error', es: 'Error' }), description: getUIText({ en: 'Goal not found.', es: 'Meta no encontrada.' }), variant: 'destructive' });
+  const editGoal = useCallback((id: string, updatedGoalDataInSelectedCurrency: Omit<Goal, 'id' | 'currentAmount' | 'status'>): boolean => {
+    const existingGoal = allGoals.find(g => g.id === id);
+    if (!existingGoal || existingGoal.status !== 'active') {
+      toast({ title: getUIText({ en: 'Error', es: 'Error' }), description: getUIText({ en: 'Active goal not found or cannot be edited.', es: 'Meta activa no encontrada o no se puede editar.' }), variant: 'destructive' });
       return false;
     }
 
@@ -83,14 +87,14 @@ export const GoalProvider: React.FC<{ children: React.ReactNode }> = ({ children
       toast({ title: getUIText({ en: 'Error', es: 'Error' }), description: getUIText({ en: 'Goal name cannot be empty.', es: 'El nombre de la meta no puede estar vacío.' }), variant: 'destructive' });
       return false;
     }
-    if (goals.some(g => g.id !== id && g.name.toLowerCase() === trimmedNewName.toLowerCase())) {
-      toast({ title: getUIText({ en: 'Error', es: 'Error' }), description: getUIText({ en: `Another goal with the name "${trimmedNewName}" already exists.`, es: `Ya existe otra meta con el nombre "${trimmedNewName}".` }), variant: 'destructive' });
+    if (allGoals.some(g => g.id !== id && g.name.toLowerCase() === trimmedNewName.toLowerCase() && g.status === 'active')) {
+      toast({ title: getUIText({ en: 'Error', es: 'Error' }), description: getUIText({ en: `Another active goal with the name "${trimmedNewName}" already exists.`, es: `Ya existe otra meta activa con el nombre "${trimmedNewName}".` }), variant: 'destructive' });
       return false;
     }
 
     const targetAmountInUSD = convertToUSD(Number(targetAmount), selectedCurrency.code);
 
-    setGoals(prev =>
+    setAllGoals(prev =>
       prev.map(g =>
         g.id === id
           ? {
@@ -107,44 +111,57 @@ export const GoalProvider: React.FC<{ children: React.ReactNode }> = ({ children
     );
     toast({ title: getUIText({ en: 'Goal Updated', es: 'Meta Actualizada' }), description: getUIText({ en: `Goal "${trimmedNewName}" has been successfully updated.`, es: `La meta "${trimmedNewName}" ha sido actualizada exitosamente.` }) });
     return true;
-  }, [goals, setGoals, toast, convertToUSD, selectedCurrency.code, getUIText]);
+  }, [allGoals, setAllGoals, toast, convertToUSD, selectedCurrency.code, getUIText]);
 
-  const deleteGoal = useCallback((id: string) => {
-    const goalToDelete = goals.find(g => g.id === id);
-    if (!goalToDelete) {
-      toast({ title: getUIText({ en: 'Error', es: 'Error' }), description: getUIText({ en: 'Goal not found for deletion.', es: 'Meta no encontrada para eliminar.' }), variant: 'destructive' });
+  const archiveGoal = useCallback((id: string) => {
+    const goalToArchive = allGoals.find(g => g.id === id);
+    if (!goalToArchive) {
+      toast({ title: getUIText({ en: 'Error', es: 'Error' }), description: getUIText({ en: 'Goal not found.', es: 'Meta no encontrada.' }), variant: 'destructive' });
       return;
     }
-    setGoals(prev => prev.filter(g => g.id !== id));
-    toast({ title: getUIText({ en: 'Goal Deleted', es: 'Meta Eliminada' }), description: getUIText({ en: `Goal "${goalToDelete.name}" has been deleted.`, es: `La meta "${goalToDelete.name}" ha sido eliminada.` }) });
-  }, [goals, setGoals, toast, getUIText]);
+    if (goalToArchive.status === 'archived') {
+      toast({ title: getUIText({ en: 'Info', es: 'Información' }), description: getUIText({ en: 'Goal is already archived.', es: 'La meta ya está archivada.' }), variant: 'default' });
+      return;
+    }
+    setAllGoals(prev => prev.map(g => g.id === id ? { ...g, status: 'archived' } : g));
+    toast({ title: getUIText({ en: 'Goal Archived', es: 'Meta Archivada' }), description: getUIText({ en: `Goal "${goalToArchive.name}" has been archived.`, es: `La meta "${goalToArchive.name}" ha sido archivada.` }) });
+  }, [allGoals, setAllGoals, toast, getUIText]);
 
   const getGoalById = useCallback((id: string) => {
-    return goals.find(g => g.id === id);
-  }, [goals]);
+    return allGoals.find(g => g.id === id);
+  }, [allGoals]);
+
+  const getActiveGoals = useCallback(() => {
+    return allGoals.filter(g => g.status === 'active').sort((a, b) => new Date(a.targetDate).getTime() - new Date(b.targetDate).getTime());
+  }, [allGoals]);
+  
+  const getCompletedGoals = useCallback(() => {
+    return allGoals.filter(g => g.status === 'completed').sort((a, b) => new Date(b.targetDate).getTime() - new Date(a.targetDate).getTime()); // Show newest completed first
+  }, [allGoals]);
+
+  const getArchivedGoals = useCallback(() => {
+    return allGoals.filter(g => g.status === 'archived').sort((a, b) => new Date(b.targetDate).getTime() - new Date(a.targetDate).getTime()); // Show newest archived first
+  }, [allGoals]);
+
 
   const contributeToGoal = useCallback((goalId: string, amountInUSD: number): boolean => {
-    const goal = goals.find(g => g.id === goalId);
-    if (!goal) {
-      // This toast might be redundant if the calling function (e.g., TransferProvider) also toasts.
-      // toast({ title: getUIText({en: 'Error', es: 'Error'}), description: getUIText({en: 'Goal not found for contribution.', es: 'Meta no encontrada para contribución.'}), variant: 'destructive'});
+    const goal = allGoals.find(g => g.id === goalId);
+    if (!goal || goal.status !== 'active') {
       return false;
     }
     if (amountInUSD <= 0) {
-       // toast({ title: getUIText({en: 'Error', es: 'Error'}), description: getUIText({en: 'Contribution amount must be positive.', es: 'El monto de la contribución debe ser positivo.'}), variant: 'destructive'});
       return false;
     }
 
-    setGoals(prevGoals => 
+    setAllGoals(prevGoals => 
       prevGoals.map(g => 
         g.id === goalId 
         ? { ...g, currentAmount: g.currentAmount + amountInUSD } 
         : g
       )
     );
-    // Toast for contribution via transfer is handled in TransferProvider to give more context
     return true;
-  }, [goals, setGoals, getUIText]);
+  }, [allGoals, setAllGoals]);
 
   const ensureCategoryExists = useCallback(async (categoryName: string, type: 'income' | 'expense') => {
     const checkCategories = type === 'income' ? incomeCategories : expenseCategories;
@@ -164,9 +181,13 @@ export const GoalProvider: React.FC<{ children: React.ReactNode }> = ({ children
       description?: string;
     }
   ): Promise<boolean> => {
-    const goal = goals.find(g => g.id === goalId);
+    const goal = allGoals.find(g => g.id === goalId);
     if (!goal) {
       toast({ title: getUIText({ en: 'Error', es: 'Error' }), description: getUIText({ en: 'Goal not found.', es: 'Meta no encontrada.' }), variant: 'destructive' });
+      return false;
+    }
+    if (goal.status !== 'active') {
+      toast({ title: getUIText({ en: 'Error', es: 'Error' }), description: getUIText({ en: 'Goal is not active.', es: 'La meta no está activa.' }), variant: 'destructive' });
       return false;
     }
     if (goal.currentAmount <= 0) {
@@ -174,7 +195,7 @@ export const GoalProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return false;
     }
 
-    const withdrawalAmountInUSD = goal.currentAmount; // Already in USD
+    const withdrawalAmountInUSD = goal.currentAmount;
     const withdrawalAmountInSelectedCurrency = convertFromUSD(withdrawalAmountInUSD, selectedCurrency.code);
     
     const withdrawalCategoryName = getUIText({ en: 'Goal Withdrawal', es: 'Retiro de Meta' });
@@ -183,41 +204,41 @@ export const GoalProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       addTransaction({
         type: 'income',
-        amount: withdrawalAmountInSelectedCurrency, // addTransaction expects amount in selected currency
+        amount: withdrawalAmountInSelectedCurrency, 
         category: withdrawalCategoryName,
         paymentMethodId: details.destinationAccountId,
         date: formatISO(parseISO(details.date), { representation: 'date' }),
         description: `${getUIText({ en: 'Funds from goal:', es: 'Fondos de meta:' })} ${goal.name}${details.description ? ` - ${details.description}` : ''}`,
       });
 
-      // Set current amount to 0, then delete (archive)
-      setGoals(prevGoals =>
+      setAllGoals(prevGoals =>
         prevGoals.map(g =>
-          g.id === goalId ? { ...g, currentAmount: 0 } : g
-        )
+          g.id === goalId ? { ...g, currentAmount: 0, status: 'completed' } : g
+        ).sort((a, b) => new Date(a.targetDate).getTime() - new Date(b.targetDate).getTime())
       );
-      toast({ title: getUIText({ en: 'Goal Funds Withdrawn', es: 'Fondos de Meta Retirados' }), description: `${formatCurrency(withdrawalAmountInUSD)} ${getUIText({ en: 'withdrawn from', es: 'retirados de' })} "${goal.name}".` });
+      toast({ title: getUIText({ en: 'Goal Funds Withdrawn & Completed', es: 'Fondos de Meta Retirados y Meta Completada' }), description: `${formatCurrency(withdrawalAmountInUSD)} ${getUIText({ en: 'withdrawn from', es: 'retirados de' })} "${goal.name}".` });
       
-      deleteGoal(goalId); // This will also show its own "Goal Deleted" toast
-
       return true;
     } catch (error) {
       console.error("Error withdrawing funds from goal:", error);
       toast({ title: getUIText({ en: 'Error', es: 'Error' }), description: getUIText({ en: 'Failed to withdraw funds.', es: 'Error al retirar los fondos.' }), variant: 'destructive' });
       return false;
     }
-  }, [goals, setGoals, addTransaction, convertFromUSD, selectedCurrency.code, toast, getUIText, formatCurrency, ensureCategoryExists, deleteGoal]);
+  }, [allGoals, setAllGoals, addTransaction, convertFromUSD, selectedCurrency.code, toast, getUIText, formatCurrency, ensureCategoryExists]);
 
 
   const contextValue = useMemo(() => ({
-    goals,
+    allGoals,
     addGoal,
     editGoal,
-    deleteGoal,
+    archiveGoal,
     getGoalById,
+    getActiveGoals,
+    getCompletedGoals,
+    getArchivedGoals,
     contributeToGoal,
     withdrawFromGoal,
-  }), [goals, addGoal, editGoal, deleteGoal, getGoalById, contributeToGoal, withdrawFromGoal]);
+  }), [allGoals, addGoal, editGoal, archiveGoal, getGoalById, getActiveGoals, getCompletedGoals, getArchivedGoals, contributeToGoal, withdrawFromGoal]);
 
   return <GoalContext.Provider value={contextValue}>{children}</GoalContext.Provider>;
 };
@@ -229,3 +250,4 @@ export const useGoals = () => {
   }
   return context;
 };
+

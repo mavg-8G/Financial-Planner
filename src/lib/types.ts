@@ -37,12 +37,15 @@ export interface Transfer {
   description?: string;
 }
 
+export type GoalStatus = 'active' | 'completed' | 'archived';
+
 export interface Goal {
   id: string;
   name: string;
   targetAmount: number; // Stored in USD
   currentAmount: number; // Stored in USD
   targetDate: string; // ISO string format YYYY-MM-DD
+  status: GoalStatus;
   description?: string;
   linkedAccountId?: string; // ID of the PaymentMethod/Balance Account
   savingsCategoryId?: string; // Name of the expense category for savings contributions
