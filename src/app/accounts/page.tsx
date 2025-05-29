@@ -130,17 +130,20 @@ export default function PaymentMethodsPage() {
   };
 
   if (!mounted) {
+    const loadingPageTitle = "Balance Accounts"; // Default to English for pre-mount
+    const addAccountButtonText = "Add Balance Account";
+    const loadingCardTitle = "Loading Balance Accounts...";
     return (
       <div className="container mx-auto py-8 space-y-8">
         <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
-          <h1 className="text-3xl font-bold text-foreground">Balance Accounts</h1>
+          <h1 className="text-3xl font-bold text-foreground">{loadingPageTitle}</h1>
           <Button disabled>
-            <PlusCircle className="mr-2 h-5 w-5" /> Add Balance Account
+            <PlusCircle className="mr-2 h-5 w-5" /> {addAccountButtonText}
           </Button>
         </div>
         <Card className="shadow-lg">
           <CardHeader>
-            <CardTitle className="text-center">Loading Balance Accounts...</CardTitle>
+            <CardTitle className="text-center">{loadingCardTitle}</CardTitle>
           </CardHeader>
           <CardContent>
             <Wallet className="mx-auto mt-4 h-16 w-16 text-muted-foreground/50" />
@@ -210,9 +213,16 @@ export default function PaymentMethodsPage() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>{getUIText({ en: "Initial Balance", es: "Saldo Inicial" })} ({selectedCurrency.symbol})</FormLabel>
-                      <FormControl><Input type="number" placeholder="0.00" {...field} step="0.01" onChange={e => field.onChange(parseFloat(e.target.value))}
-                       value={field.value === undefined ? '' : field.value}
-                      /></FormControl>
+                      <FormControl>
+                        <Input 
+                          type="number" 
+                          placeholder="0.00" 
+                          {...field} 
+                          step="0.01" 
+                          onChange={e => field.onChange(parseFloat(e.target.value) || 0)}
+                          value={field.value === undefined || isNaN(field.value) ? '' : String(field.value)}
+                        />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -323,7 +333,15 @@ export default function PaymentMethodsPage() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>{getUIText({ en: "Initial Balance", es: "Saldo Inicial" })} ({selectedCurrency.symbol}) ({getUIText({ en: "read-only", es: "solo lectura" })})</FormLabel>
-                      <FormControl><Input type="number" {...field} readOnly className="bg-muted/50" /></FormControl>
+                      <FormControl>
+                        <Input 
+                          type="number" 
+                          {...field} 
+                          readOnly 
+                          className="bg-muted/50" 
+                          value={field.value === undefined || isNaN(field.value) ? '' : String(field.value)}
+                        />
+                      </FormControl>
                       <FormMessage />
                        <p className="text-xs text-muted-foreground">{getUIText({ en: "Initial balance cannot be changed after creation.", es: "El saldo inicial no se puede cambiar después de la creación." })}</p>
                     </FormItem>
@@ -360,3 +378,4 @@ export default function PaymentMethodsPage() {
     </div>
   );
 }
+
