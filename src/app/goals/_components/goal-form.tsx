@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
 import { format, parse } from 'date-fns';
-import { es } from 'date-fns/locale'; 
+import { es } from 'date-fns/locale';
 import { CalendarIcon, PlusCircle, Save } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -56,7 +56,7 @@ const INTERNAL_NONE_SELECT_VALUE = "__INTERNAL_NONE__";
 export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProps) {
   const { addGoal, editGoal } = useGoals();
   const { toast } = useToast();
-  const { convertFromUSD, selectedCurrency } = useCurrency();
+  const { convertFromUSD, selectedCurrency, convertToUSD } = useCurrency();
   const { getUIText, selectedLanguage } = useLanguage();
   const { paymentMethods } = usePaymentMethods();
   const { expenseCategories } = useCategories();
@@ -106,11 +106,11 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
 
     const goalDataPayload = {
       name: data.name,
-      targetAmount: Number(data.targetAmount),
-      targetDate: data.targetDate,
+      targetAmount: Number(data.targetAmount), // Amount is in selectedCurrency, provider will convert
+      targetDate: data.targetDate, // Already in yyyy-MM-dd
       description: data.description,
-      linkedAccountId: data.linkedAccountId === INTERNAL_NONE_SELECT_VALUE ? undefined : data.linkedAccountId || undefined, 
-      savingsCategoryId: data.savingsCategoryId === INTERNAL_NONE_SELECT_VALUE ? undefined : data.savingsCategoryId || undefined, 
+      linkedAccountId: data.linkedAccountId === INTERNAL_NONE_SELECT_VALUE ? undefined : data.linkedAccountId || undefined,
+      savingsCategoryId: data.savingsCategoryId === INTERNAL_NONE_SELECT_VALUE ? undefined : data.savingsCategoryId || undefined,
     };
 
     let success = false;
@@ -193,7 +193,7 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
                   type="number"
                   placeholder="0.00"
                   {...field}
-                  value={field.value === 0 && mode === 'add' ? '' : String(field.value)}
+                  value={field.value === undefined ? '' : (field.value === 0 && mode === 'add' ? '' : String(field.value))}
                   onChange={e => field.onChange(parseFloat(e.target.value) || 0)}
                 />
               </FormControl>
@@ -208,8 +208,8 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
             <FormItem className="flex flex-col">
               <FormLabel>{targetDateLabel}</FormLabel>
               <Popover>
-                <FormControl>
-                  <PopoverTrigger asChild>
+                <PopoverTrigger asChild>
+                  <FormControl>
                     <Button
                       variant={"outline"}
                       className={cn(
@@ -222,12 +222,12 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
                       ) : mounted ? (
                         pickDatePlaceholder
                       ) : (
-                        "Pick a date" 
+                        "Pick a date"
                       )}
                       <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                     </Button>
-                  </PopoverTrigger>
-                </FormControl>
+                  </FormControl>
+                </PopoverTrigger>
                 <PopoverContent className="w-auto p-0" align="start">
                   <Calendar
                     mode="single"
@@ -235,7 +235,7 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
                     onSelect={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : '')}
                     initialFocus
                     locale={selectedLanguage === 'es' ? es : undefined}
-                    disabled={(date) => date < new Date() && !isSameDay(date, new Date())} 
+                    disabled={(date) => date < new Date() && !isSameDay(date, new Date())}
                   />
                 </PopoverContent>
               </Popover>
@@ -332,4 +332,3 @@ function isSameDay(date1: Date, date2: Date): boolean {
            date1.getMonth() === date2.getMonth() &&
            date1.getDate() === date2.getDate();
 }
-
