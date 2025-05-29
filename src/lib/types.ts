@@ -51,3 +51,19 @@ export interface Goal {
   savingsCategoryId?: string; // Name of the expense category for savings contributions
 }
 
+export type DebtType = 'Loan' | 'Credit Card' | 'Installment' | 'Other';
+
+export interface Debt {
+  id: string;
+  name: string;
+  type: DebtType;
+  totalAmount: number; // Original principal or credit limit, in USD
+  currentBalance: number; // Current amount owed, in USD
+  interestRate?: number; // Annual percentage rate (e.g., 19.5 for 19.5%)
+  minimumPayment?: number; // Minimum payment amount, in USD
+  dueDate?: string; // YYYY-MM-DD, for next payment (loans/installments)
+  // Credit Card specific fields
+  statementClosingDate?: number; // Day of the month (1-31)
+  paymentDueDateOffsetDays?: number; // Number of days after statement closing date for payment due
+  linkedAccountId?: string; // Optional ID of a BalanceAccount
+}

@@ -1,5 +1,5 @@
 
-import type { PaymentMethod, Currency } from '@/lib/types';
+import type { PaymentMethod, Currency, DebtType } from '@/lib/types';
 
 export const LOCAL_STORAGE_KEYS = {
   TRANSACTIONS: 'fiscalFlowTransactions',
@@ -12,12 +12,13 @@ export const LOCAL_STORAGE_KEYS = {
   CONVERSION_RATES: 'fiscalFlowConversionRates',
   LANGUAGE_PREFERENCE: 'fiscalFlowLanguagePreference',
   FINANCIAL_GOALS: 'fiscalFlowFinancialGoals',
+  DEBTS_AND_LOANS: 'fiscalFlowDebtsAndLoans',
 };
 
 // Default categories - ensure "Internal Transfer In/Out" and "Transfer Fee" exist for transfers
 // Add "Savings for Goal" for goal contributions
 export const DEFAULT_INCOME_CATEGORIES = ['Salary', 'Freelance', 'Investment', 'Gift', 'Internal Transfer In', 'Goal Withdrawal', 'Other'] as const;
-export const DEFAULT_EXPENSE_CATEGORIES = ['Housing', 'Food', 'Transport', 'Utilities', 'Health', 'Entertainment', 'Education', 'Internal Transfer Out', 'Transfer Fee', 'Savings for Goal', 'Other'] as const;
+export const DEFAULT_EXPENSE_CATEGORIES = ['Housing', 'Food', 'Transport', 'Utilities', 'Health', 'Entertainment', 'Education', 'Internal Transfer Out', 'Transfer Fee', 'Savings for Goal', 'Debt Payment', 'Other'] as const;
 
 export type IncomeCategory = string;
 export type ExpenseCategory = string;
@@ -28,6 +29,9 @@ export type DateFilterOption = typeof DATE_FILTER_OPTIONS[number];
 
 export const PAYMENT_METHOD_TYPES = ['Bank Account', 'Credit Card', 'Cash', 'Investment Account', 'Other'] as const;
 export type PaymentMethodType = typeof PAYMENT_METHOD_TYPES[number];
+
+export const DEBT_TYPES: ReadonlyArray<DebtType> = ['Loan', 'Credit Card', 'Installment', 'Other'] as const;
+
 
 export const DEFAULT_PAYMENT_METHODS: ReadonlyArray<PaymentMethod> = [
   {
@@ -48,7 +52,7 @@ export const DEFAULT_PAYMENT_METHODS: ReadonlyArray<PaymentMethod> = [
     id: 'f3d9c1a0-7b6e-4c5d-8e9f-2a1b0c8d7e4f',
     name: 'Credit Card Mastercard',
     type: 'Credit Card',
-    initialBalance: -200,   // USD
+    initialBalance: -200,   // USD (representing debt on a balance account)
     currentBalance: -200,   // USD
   },
 ] as const;

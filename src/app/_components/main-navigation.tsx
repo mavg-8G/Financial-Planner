@@ -2,7 +2,7 @@
 "use client";
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, TrendingUp, TrendingDown, Tags, Wallet, ArrowRightLeft, Target } from 'lucide-react'; // Added Target
+import { LayoutDashboard, TrendingUp, TrendingDown, Tags, Wallet, ArrowRightLeft, Target, ListOrdered } from 'lucide-react'; // Added ListOrdered
 import {
   SidebarMenu,
   SidebarMenuItem,
@@ -24,7 +24,8 @@ export const navItems: NavItem[] = [
   { href: '/income', label: { en: 'Income', es: 'Ingresos' }, icon: TrendingUp },
   { href: '/expenses', label: { en: 'Expenses', es: 'Gastos' }, icon: TrendingDown },
   { href: '/transfers', label: { en: 'Transfers', es: 'Transferencias' }, icon: ArrowRightLeft },
-  { href: '/goals', label: { en: 'Goals', es: 'Metas' }, icon: Target }, // New Item for Goals
+  { href: '/goals', label: { en: 'Goals', es: 'Metas' }, icon: Target },
+  { href: '/debts', label: { en: 'Debts', es: 'Deudas' }, icon: ListOrdered }, // New Item for Debts
   { href: '/categories', label: { en: 'Categories', es: 'Categorías' }, icon: Tags },
   { href: '/accounts', label: { en: 'Balance', es: 'Cuentas' }, icon: Wallet },
 ];

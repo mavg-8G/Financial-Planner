@@ -1,6 +1,6 @@
 
 import { z } from 'zod';
-import { PAYMENT_METHOD_TYPES, GOAL_ID_PREFIX } from './constants';
+import { PAYMENT_METHOD_TYPES, GOAL_ID_PREFIX, DEBT_TYPES } from './constants';
 
 export const TransactionSchema = z.object({
   type: z.enum(['income', 'expense']),
@@ -58,4 +58,17 @@ export const WithdrawFromGoalSchema = z.object({
   destinationAccountId: z.string().min(1, { message: "Destination account is required."}),
   date: z.string().min(1, {message: "Withdrawal date is required."}),
   description: z.string().optional(),
+});
+
+export const DebtSchema = z.object({
+  name: z.string().min(1, { message: 'Debt name is required.' }),
+  type: z.enum(DEBT_TYPES, { message: 'Invalid debt type.' }),
+  totalAmount: z.coerce.number().positive({ message: 'Total amount must be positive.' }),
+  currentBalance: z.coerce.number().min(0, { message: 'Current balance cannot be negative (for what is owed).' }), // Amount owed is usually positive
+  interestRate: z.coerce.number().min(0).optional(),
+  minimumPayment: z.coerce.number().min(0).optional(),
+  dueDate: z.string().optional(),
+  statementClosingDate: z.coerce.number().int().min(1).max(31).optional(),
+  paymentDueDateOffsetDays: z.coerce.number().int().min(0).optional(),
+  linkedAccountId: z.string().optional(),
 });
