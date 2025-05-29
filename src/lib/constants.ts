@@ -16,7 +16,7 @@ export const LOCAL_STORAGE_KEYS = {
 
 // Default categories - ensure "Internal Transfer In/Out" and "Transfer Fee" exist for transfers
 // Add "Savings for Goal" for goal contributions
-export const DEFAULT_INCOME_CATEGORIES = ['Salary', 'Freelance', 'Investment', 'Gift', 'Internal Transfer In', 'Other'] as const;
+export const DEFAULT_INCOME_CATEGORIES = ['Salary', 'Freelance', 'Investment', 'Gift', 'Internal Transfer In', 'Goal Withdrawal', 'Other'] as const;
 export const DEFAULT_EXPENSE_CATEGORIES = ['Housing', 'Food', 'Transport', 'Utilities', 'Health', 'Entertainment', 'Education', 'Internal Transfer Out', 'Transfer Fee', 'Savings for Goal', 'Other'] as const;
 
 export type IncomeCategory = string;

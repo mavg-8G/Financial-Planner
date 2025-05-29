@@ -1,9 +1,10 @@
 
 "use client";
 import type React from 'react';
-import { format, differenceInDays, differenceInMonths, differenceInYears } from 'date-fns';
+import { useState } from 'react'; // Import useState
+import { format, differenceInDays, differenceInMonths, differenceInYears, parseISO, isPast, isEqual } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Target, Pencil, Trash2, CalendarDays, Landmark, Tag } from 'lucide-react';
+import { Target, Pencil, Trash2, CalendarDays, Landmark, Tag, Download } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -18,12 +19,23 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogTrigger,
+} from '@/components/ui/dialog';
 import type { Goal } from '@/lib/types';
 import { useCurrency } from '@/contexts/currency-provider';
 import { useLanguage } from '@/contexts/language-provider';
 import { useGoals } from '@/contexts/goal-provider';
 import { usePaymentMethods } from '@/contexts/payment-method-provider';
 import { commonTranslations } from '@/lib/localization-utils';
+import { WithdrawGoalFundsForm } from './withdraw-goal-funds-form'; // Import the new form
+import { ScrollArea } from '@/components/ui/scroll-area';
+
 
 interface GoalListItemProps {
   goal: Goal;
@@ -32,19 +44,30 @@ interface GoalListItemProps {
 
 function formatTimeRemaining(targetDate: Date, lang: string, getUIText: Function): string {
   const now = new Date();
-  if (targetDate < now) return getUIText({ en: "Past due", es: "Vencido" });
-
+  if (targetDate < now && !isEqual(targetDate, startOfDay(now))) return getUIText({ en: "Past due", es: "Vencido" });
+  
   const years = differenceInYears(targetDate, now);
   const months = differenceInMonths(targetDate, now) % 12;
-  const days = differenceInDays(targetDate, now) % ( (years > 0 || months > 0) ? 30 : 365 );
+  
+  // Correct day calculation
+  let tempDate = new Date(now.getFullYear() + years, now.getMonth() + months, now.getDate());
+  const days = differenceInDays(targetDate, tempDate);
 
   let parts = [];
   if (years > 0) parts.push(`${years} ${years === 1 ? getUIText({en:'year',es:'año'}) : getUIText({en:'years',es:'años'})}`);
   if (months > 0) parts.push(`${months} ${months === 1 ? getUIText({en:'month',es:'mes'}) : getUIText({en:'months',es:'meses'})}`);
-  if (days > 0 && years === 0) parts.push(`${days} ${days === 1 ? getUIText({en:'day',es:'día'}) : getUIText({en:'days',es:'días'})}`);
-  if (parts.length === 0 && days <= 0) return getUIText({ en: "Today", es: "Hoy" });
+  if (days > 0 && parts.length < 2 ) parts.push(`${days} ${days === 1 ? getUIText({en:'day',es:'día'}) : getUIText({en:'days',es:'días'})}`);
+  if (parts.length === 0 && days <= 0) return getUIText({ en: "Due today", es: "Vence hoy" }); // or Due today
+  if (parts.length === 0) return getUIText({ en: "Less than a day", es: "Menos de un día"});
+
 
   return parts.join(', ');
+}
+
+function startOfDay(date: Date) {
+  const newDate = new Date(date);
+  newDate.setHours(0, 0, 0, 0);
+  return newDate;
 }
 
 
@@ -54,15 +77,31 @@ export function GoalListItem({ goal, onEdit }: GoalListItemProps) {
   const { deleteGoal } = useGoals();
   const { getPaymentMethodName } = usePaymentMethods(); 
 
-  const formattedTargetDate = format(new Date(goal.targetDate), 'PPP', { locale: selectedLanguage === 'es' ? es : undefined });
-  const progressPercentage = goal.targetAmount > 0 ? Math.min((goal.currentAmount / goal.targetAmount) * 100, 100) : 0;
-  const timeRemaining = formatTimeRemaining(new Date(goal.targetDate), selectedLanguage, getUIText);
+  const [isWithdrawDialogOpen, setIsWithdrawDialogOpen] = useState(false);
+
+  const targetDateObj = parseISO(goal.targetDate);
+  const formattedTargetDate = format(targetDateObj, 'PPP', { locale: selectedLanguage === 'es' ? es : undefined });
+  const progressPercentage = goal.targetAmount > 0 ? Math.min((goal.currentAmount / goal.targetAmount) * 100, 100) : (goal.targetAmount === 0 && goal.currentAmount > 0 ? 100 : 0);
+  const timeRemaining = formatTimeRemaining(targetDateObj, selectedLanguage, getUIText);
 
   const linkedAccountName = goal.linkedAccountId ? getPaymentMethodName(goal.linkedAccountId) : null;
+
+  const isGoalFunded = goal.currentAmount >= goal.targetAmount;
+  const isDateReached = isPast(targetDateObj) || isEqual(startOfDay(targetDateObj), startOfDay(new Date()));
+  const canWithdraw = goal.currentAmount > 0 && (isGoalFunded || isDateReached);
 
   const handleDelete = () => {
     deleteGoal(goal.id);
   };
+
+  const handleWithdrawSuccess = () => {
+    setIsWithdrawDialogOpen(false);
+  };
+  
+  const withdrawButtonText = getUIText({ en: "Withdraw Funds", es: "Retirar Fondos"});
+  const withdrawDialogTitle = getUIText({ en: "Withdraw Funds From Goal", es: "Retirar Fondos de Meta"});
+  const withdrawDialogDesc = getUIText({ en: "Transfer the accumulated funds to one of your balance accounts.", es: "Transfiere los fondos acumulados a una de tus cuentas de saldo."});
+
 
   return (
     <Card className="shadow-md hover:shadow-lg transition-shadow duration-200 flex flex-col">
@@ -72,6 +111,7 @@ export function GoalListItem({ goal, onEdit }: GoalListItemProps) {
             <Target className="h-5 w-5 mr-2 text-primary" />
             {goal.name}
           </CardTitle>
+          {isGoalFunded && <span className="text-xs font-semibold px-2 py-1 rounded-full bg-green-100 text-green-700 dark:bg-green-700 dark:text-green-100">{getUIText({en: "Funded!", es: "¡Financiado!"})}</span>}
         </div>
         {goal.description && (
           <CardDescription className="text-xs pt-1 italic">
@@ -113,8 +153,26 @@ export function GoalListItem({ goal, onEdit }: GoalListItemProps) {
         )}
       </CardContent>
       <CardFooter className="border-t pt-4 mt-auto">
-        <div className="flex w-full justify-end gap-2">
-          {/* Add Funds button removed from here, funding is via Transfers page */}
+        <div className="flex w-full justify-end gap-2 items-center">
+           {canWithdraw && (
+            <Dialog open={isWithdrawDialogOpen} onOpenChange={setIsWithdrawDialogOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline" size="sm" className="text-green-600 border-green-600 hover:bg-green-50 hover:text-green-700 dark:text-green-400 dark:border-green-400 dark:hover:bg-green-900/50 dark:hover:text-green-300">
+                  <Download className="h-4 w-4 mr-2" />
+                  {withdrawButtonText}
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="w-[90vw] max-w-sm sm:max-w-md md:max-w-lg">
+                <DialogHeader>
+                  <DialogTitle>{withdrawDialogTitle}</DialogTitle>
+                  <DialogDescription>{withdrawDialogDesc}</DialogDescription>
+                </DialogHeader>
+                <ScrollArea className="max-h-[60vh] sm:max-h-[65vh] md:max-h-[70vh] pr-2">
+                   <WithdrawGoalFundsForm goal={goal} onFormSubmitSuccess={handleWithdrawSuccess} />
+                </ScrollArea>
+              </DialogContent>
+            </Dialog>
+          )}
           <Button variant="ghost" size="icon" onClick={() => onEdit(goal)} aria-label={`${getUIText(commonTranslations.edit)} ${goal.name}`}>
             <Pencil className="h-4 w-4" />
           </Button>

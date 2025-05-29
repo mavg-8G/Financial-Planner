@@ -2,7 +2,7 @@
 "use client";
 import type React from 'react';
 import { useState, useEffect } from 'react';
-import { PlusCircle, Target } from 'lucide-react';
+import { PlusCircle, Target, Download } from 'lucide-react'; // Added Download
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -20,6 +20,8 @@ import { GoalForm } from './_components/goal-form';
 import { GoalListItem } from './_components/goal-list-item';
 import { useLanguage } from '@/contexts/language-provider';
 import { commonTranslations } from '@/lib/localization-utils';
+// WithdrawGoalFundsForm is now triggered from GoalListItem directly
+// import { WithdrawGoalFundsForm } from './_components/withdraw-goal-funds-form'; 
 
 
 export default function GoalsPage() {
@@ -30,6 +32,11 @@ export default function GoalsPage() {
   const [isAddGoalDialogOpen, setIsAddGoalDialogOpen] = useState(false);
   const [goalToEdit, setGoalToEdit] = useState<Goal | null>(null);
   const [isEditGoalDialogOpen, setIsEditGoalDialogOpen] = useState(false);
+  
+  // State for withdraw dialog is now managed within GoalListItem or a new dialog specific to it
+  // const [goalToWithdraw, setGoalToWithdraw] = useState<Goal | null>(null);
+  // const [isWithdrawGoalDialogOpen, setIsWithdrawGoalDialogOpen] = useState(false);
+
 
   useEffect(() => {
     setMounted(true);
@@ -40,10 +47,17 @@ export default function GoalsPage() {
     setIsEditGoalDialogOpen(true);
   };
 
+  // const handleOpenWithdrawDialog = (goal: Goal) => {
+  //   setGoalToWithdraw(goal);
+  //   setIsWithdrawGoalDialogOpen(true);
+  // };
+
   const handleFormSuccess = () => {
     setIsAddGoalDialogOpen(false);
     setIsEditGoalDialogOpen(false);
     setGoalToEdit(null);
+    // setIsWithdrawGoalDialogOpen(false); // This will be handled by the dialog in GoalListItem
+    // setGoalToWithdraw(null);
   };
 
   if (!mounted) {
@@ -79,6 +93,8 @@ export default function GoalsPage() {
   const addDialogDesc = getUIText({ en: "Define your financial target and timeline.", es: "Define tu objetivo financiero y plazo." });
   const editDialogTitle = getUIText({ en: "Edit Financial Goal", es: "Editar Meta Financiera" });
   const editDialogDesc = getUIText({ en: "Update the details of your financial goal.", es: "Actualiza los detalles de tu meta financiera." });
+  // const withdrawDialogTitle = getUIText({ en: "Withdraw Funds From Goal", es: "Retirar Fondos de Meta"});
+  // const withdrawDialogDesc = getUIText({ en: "Transfer the accumulated funds to one of your balance accounts.", es: "Transfiere los fondos acumulados a una de tus cuentas de saldo."});
 
 
   return (
@@ -121,6 +137,7 @@ export default function GoalsPage() {
                 key={goal.id}
                 goal={goal}
                 onEdit={() => handleOpenEditDialog(goal)}
+                // onWithdraw={() => handleOpenWithdrawDialog(goal)} // This logic is now inside GoalListItem
               />
             ))}
           </div>
@@ -147,6 +164,30 @@ export default function GoalsPage() {
           </DialogContent>
         </Dialog>
       )}
+
+      {/* 
+        The Withdraw Dialog is now triggered from within GoalListItem.
+        If it were managed here, it would look like this:
+      */}
+      {/* {goalToWithdraw && (
+        <Dialog open={isWithdrawGoalDialogOpen} onOpenChange={(isOpen) => {
+          setIsWithdrawGoalDialogOpen(isOpen);
+          if (!isOpen) setGoalToWithdraw(null);
+        }}>
+          <DialogContent className="w-[90vw] max-w-sm sm:max-w-md md:max-w-lg">
+            <DialogHeader>
+              <DialogTitle>{withdrawDialogTitle}</DialogTitle>
+              <DialogDescription>{withdrawDialogDesc}</DialogDescription>
+            </DialogHeader>
+            <ScrollArea className="max-h-[60vh] sm:max-h-[65vh] md:max-h-[70vh] pr-2">
+              <WithdrawGoalFundsForm 
+                goal={goalToWithdraw} 
+                onFormSubmitSuccess={handleFormSuccess} 
+              />
+            </ScrollArea>
+          </DialogContent>
+        </Dialog>
+      )} */}
     </div>
   );
 }

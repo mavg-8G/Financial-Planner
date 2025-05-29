@@ -52,3 +52,10 @@ export const GoalSchema = z.object({
   linkedAccountId: z.string().optional(),
   savingsCategoryId: z.string().optional(),
 });
+
+export const WithdrawFromGoalSchema = z.object({
+  // amountToWithdraw is determined by goal.currentAmount, not user input in this form
+  destinationAccountId: z.string().min(1, { message: "Destination account is required."}),
+  date: z.string().min(1, {message: "Withdrawal date is required."}),
+  description: z.string().optional(),
+});
