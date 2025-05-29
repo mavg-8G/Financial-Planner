@@ -56,11 +56,12 @@ const INTERNAL_NONE_SELECT_VALUE = "__INTERNAL_NONE__";
 export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProps) {
   const { addGoal, editGoal } = useGoals();
   const { toast } = useToast();
-  const { convertFromUSD, selectedCurrency, convertToUSD } = useCurrency();
+  const { convertFromUSD, selectedCurrency } = useCurrency();
   const { getUIText, selectedLanguage } = useLanguage();
   const { paymentMethods } = usePaymentMethods();
   const { expenseCategories } = useCategories();
   const [mounted, setMounted] = useState(false);
+  const [calendarOpen, setCalendarOpen] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -106,8 +107,8 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
 
     const goalDataPayload = {
       name: data.name,
-      targetAmount: Number(data.targetAmount), // Amount is in selectedCurrency, provider will convert
-      targetDate: data.targetDate, // Already in yyyy-MM-dd
+      targetAmount: Number(data.targetAmount), 
+      targetDate: data.targetDate, 
       description: data.description,
       linkedAccountId: data.linkedAccountId === INTERNAL_NONE_SELECT_VALUE ? undefined : data.linkedAccountId || undefined,
       savingsCategoryId: data.savingsCategoryId === INTERNAL_NONE_SELECT_VALUE ? undefined : data.savingsCategoryId || undefined,
@@ -207,7 +208,7 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
           render={({ field }) => (
             <FormItem className="flex flex-col">
               <FormLabel>{targetDateLabel}</FormLabel>
-              <Popover>
+              <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
                 <PopoverTrigger asChild>
                   <FormControl>
                     <Button
@@ -222,7 +223,7 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
                       ) : mounted ? (
                         pickDatePlaceholder
                       ) : (
-                        "Pick a date"
+                        "Pick a date" 
                       )}
                       <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                     </Button>
@@ -232,7 +233,11 @@ export function GoalForm({ mode, goalToEdit, onFormSubmitSuccess }: GoalFormProp
                   <Calendar
                     mode="single"
                     selected={field.value ? parse(field.value, 'yyyy-MM-dd', new Date()) : undefined}
-                    onSelect={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : '')}
+                    onSelect={(date) => {
+                        field.onChange(date ? format(date, 'yyyy-MM-dd') : '');
+                        setCalendarOpen(false);
+                      }
+                    }
                     initialFocus
                     locale={selectedLanguage === 'es' ? es : undefined}
                     disabled={(date) => date < new Date() && !isSameDay(date, new Date())}
@@ -332,3 +337,5 @@ function isSameDay(date1: Date, date2: Date): boolean {
            date1.getMonth() === date2.getMonth() &&
            date1.getDate() === date2.getDate();
 }
+
+    
