@@ -3,14 +3,14 @@
 import type React from 'react';
 import { createContext, useContext, useCallback, useMemo } from 'react';
 import useLocalStorage from '@/hooks/use-local-storage';
-import { LOCAL_STORAGE_KEYS, DEFAULT_INCOME_CATEGORIES } from '@/lib/constants';
+import { LOCAL_STORAGE_KEYS, DEFAULT_INCOME_CATEGORIES, DEFAULT_EXPENSE_CATEGORIES } from '@/lib/constants'; // Added DEFAULT_EXPENSE_CATEGORIES
 import type { Goal } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { useCurrency } from './currency-provider';
 import { useLanguage } from './language-provider';
 import { formatISO, parseISO } from 'date-fns';
-import { useTransactions } from './transactions-provider'; // Import useTransactions
-import { useCategories } from './category-provider'; // Import useCategories
+import { useTransactions } from './transactions-provider';
+import { useCategories } from './category-provider';
 
 interface GoalContextType {
   goals: Goal[];
@@ -25,7 +25,6 @@ interface GoalContextType {
       destinationAccountId: string; 
       date: string; 
       description?: string;
-      // amountInSelectedCurrency is implicitly goal.currentAmount displayed to user
     }
   ) => Promise<boolean>;
 }
@@ -38,7 +37,7 @@ export const GoalProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const { getUIText } = useLanguage();
   const [goals, setGoals] = useLocalStorage<Goal[]>(LOCAL_STORAGE_KEYS.FINANCIAL_GOALS, []);
   const { addTransaction } = useTransactions();
-  const { incomeCategories, addIncomeCategory } = useCategories();
+  const { incomeCategories, expenseCategories, addIncomeCategory, addExpenseCategory } = useCategories(); // Added expenseCategories and addExpenseCategory
 
 
   const addGoal = useCallback((goalDataInSelectedCurrency: Omit<Goal, 'id' | 'currentAmount'>): boolean => {
@@ -127,11 +126,12 @@ export const GoalProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const contributeToGoal = useCallback((goalId: string, amountInUSD: number): boolean => {
     const goal = goals.find(g => g.id === goalId);
     if (!goal) {
-      toast({ title: getUIText({en: 'Error', es: 'Error'}), description: getUIText({en: 'Goal not found for contribution.', es: 'Meta no encontrada para contribución.'}), variant: 'destructive'});
+      // This toast might be redundant if the calling function (e.g., TransferProvider) also toasts.
+      // toast({ title: getUIText({en: 'Error', es: 'Error'}), description: getUIText({en: 'Goal not found for contribution.', es: 'Meta no encontrada para contribución.'}), variant: 'destructive'});
       return false;
     }
     if (amountInUSD <= 0) {
-      toast({ title: getUIText({en: 'Error', es: 'Error'}), description: getUIText({en: 'Contribution amount must be positive.', es: 'El monto de la contribución debe ser positivo.'}), variant: 'destructive'});
+       // toast({ title: getUIText({en: 'Error', es: 'Error'}), description: getUIText({en: 'Contribution amount must be positive.', es: 'El monto de la contribución debe ser positivo.'}), variant: 'destructive'});
       return false;
     }
 
@@ -142,9 +142,19 @@ export const GoalProvider: React.FC<{ children: React.ReactNode }> = ({ children
         : g
       )
     );
-    // Toast for contribution via transfer is handled in TransferProvider
+    // Toast for contribution via transfer is handled in TransferProvider to give more context
     return true;
-  }, [goals, setGoals, toast, getUIText]);
+  }, [goals, setGoals, getUIText]);
+
+  const ensureCategoryExists = useCallback(async (categoryName: string, type: 'income' | 'expense') => {
+    const checkCategories = type === 'income' ? incomeCategories : expenseCategories;
+    const addCategory = type === 'income' ? addIncomeCategory : addExpenseCategory;
+    if (!checkCategories.find(c => c.toLowerCase() === categoryName.toLowerCase())) {
+      addCategory(categoryName);
+      await new Promise(resolve => setTimeout(resolve, 50)); 
+    }
+  }, [incomeCategories, expenseCategories, addIncomeCategory, addExpenseCategory]);
+
 
   const withdrawFromGoal = useCallback(async (
     goalId: string, 
@@ -164,38 +174,39 @@ export const GoalProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return false;
     }
 
-    const withdrawalAmountInUSD = goal.currentAmount;
+    const withdrawalAmountInUSD = goal.currentAmount; // Already in USD
     const withdrawalAmountInSelectedCurrency = convertFromUSD(withdrawalAmountInUSD, selectedCurrency.code);
     
     const withdrawalCategoryName = getUIText({ en: 'Goal Withdrawal', es: 'Retiro de Meta' });
-    if (!incomeCategories.some(cat => cat.toLowerCase() === withdrawalCategoryName.toLowerCase())) {
-        addIncomeCategory(withdrawalCategoryName); // Ensure category exists
-        await new Promise(resolve => setTimeout(resolve, 50)); // allow state to update
-    }
+    await ensureCategoryExists(withdrawalCategoryName, 'income');
 
     try {
       addTransaction({
         type: 'income',
-        amount: withdrawalAmountInSelectedCurrency,
+        amount: withdrawalAmountInSelectedCurrency, // addTransaction expects amount in selected currency
         category: withdrawalCategoryName,
         paymentMethodId: details.destinationAccountId,
         date: formatISO(parseISO(details.date), { representation: 'date' }),
         description: `${getUIText({ en: 'Funds from goal:', es: 'Fondos de meta:' })} ${goal.name}${details.description ? ` - ${details.description}` : ''}`,
       });
 
+      // Set current amount to 0, then delete (archive)
       setGoals(prevGoals =>
         prevGoals.map(g =>
           g.id === goalId ? { ...g, currentAmount: 0 } : g
         )
       );
       toast({ title: getUIText({ en: 'Goal Funds Withdrawn', es: 'Fondos de Meta Retirados' }), description: `${formatCurrency(withdrawalAmountInUSD)} ${getUIText({ en: 'withdrawn from', es: 'retirados de' })} "${goal.name}".` });
+      
+      deleteGoal(goalId); // This will also show its own "Goal Deleted" toast
+
       return true;
     } catch (error) {
       console.error("Error withdrawing funds from goal:", error);
       toast({ title: getUIText({ en: 'Error', es: 'Error' }), description: getUIText({ en: 'Failed to withdraw funds.', es: 'Error al retirar los fondos.' }), variant: 'destructive' });
       return false;
     }
-  }, [goals, setGoals, addTransaction, convertFromUSD, selectedCurrency.code, toast, getUIText, formatCurrency, incomeCategories, addIncomeCategory]);
+  }, [goals, setGoals, addTransaction, convertFromUSD, selectedCurrency.code, toast, getUIText, formatCurrency, ensureCategoryExists, deleteGoal]);
 
 
   const contextValue = useMemo(() => ({
