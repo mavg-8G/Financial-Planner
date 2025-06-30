@@ -71,7 +71,7 @@ export default function ExpensesPage() {
 
   return (
     <div className="container mx-auto py-8">
-      <h1 className="text-3xl font-bold mb-8 text-foreground">{pageTitle}</h1>
+      <h1 className="text-2xl font-bold mb-8 text-foreground sm:text-3xl">{pageTitle}</h1>
       <div className="grid md:grid-cols-3 gap-8">
         <div className="md:col-span-1">
            <Card className="shadow-lg">
@@ -103,7 +103,7 @@ export default function ExpensesPage() {
           setIsEditDialogOpen(isOpen);
           if (!isOpen) setTransactionToEdit(null);
         }}>
-          <DialogContent>
+          <DialogContent className="w-[90vw] max-w-md">
             <DialogHeader>
               <DialogTitle>{editDialogTitle}</DialogTitle>
               <DialogDescription>{editDialogDesc}</DialogDescription>

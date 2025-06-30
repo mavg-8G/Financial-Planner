@@ -162,14 +162,14 @@ export default function PaymentMethodsPage() {
   return (
     <div className="container mx-auto py-8 space-y-8">
       <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
-        <h1 className="text-3xl font-bold text-foreground">{pageTitle}</h1>
+        <h1 className="text-2xl font-bold text-foreground sm:text-3xl">{pageTitle}</h1>
         <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
           <DialogTrigger asChild>
             <Button>
               <PlusCircle className="mr-2 h-5 w-5" /> {addAccountButtonText}
             </Button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className="w-[90vw] max-w-md">
             <DialogHeader>
               <DialogTitle>{getUIText({ en: "Add New Balance Account", es: "Añadir Nueva Cuenta de Saldo" })}</DialogTitle>
               <DialogDescription>
@@ -289,7 +289,7 @@ export default function PaymentMethodsPage() {
       )}
 
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent>
+        <DialogContent className="w-[90vw] max-w-md">
           <DialogHeader>
             <DialogTitle>{getUIText({ en: "Edit Balance Account", es: "Editar Cuenta de Saldo" })}</DialogTitle>
             <DialogDescription>

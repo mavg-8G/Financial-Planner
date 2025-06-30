@@ -307,7 +307,7 @@ export default function SettingsPage() {
 
   return (
     <div className="container mx-auto py-8 space-y-8">
-      <h1 className="text-3xl font-bold text-foreground">{pageTitle}</h1>
+      <h1 className="text-2xl font-bold text-foreground sm:text-3xl">{pageTitle}</h1>
 
       <Card className="shadow-lg">
         <CardHeader>

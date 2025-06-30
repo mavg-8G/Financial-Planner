@@ -21,7 +21,6 @@ import {
   SidebarInset,
   SidebarTrigger,
 } from '@/components/ui/sidebar';
-import { SheetTitle } from '@/components/ui/sheet';
 import { AppLogo } from './_components/app-logo';
 import { MainNavigation } from './_components/main-navigation';
 import { DesktopHeaderNavigation } from './_components/desktop-header-navigation';
@@ -64,14 +63,13 @@ export default function RootLayout({
               <PaymentMethodProvider>
                 <CategoryProvider>
                   <TransactionsProvider>
-                    <GoalProvider> {/* GoalProvider wraps TransferProvider */}
+                    <GoalProvider>
                       <TransferProvider>
-                        <DebtProvider> {/* Added DebtProvider */}
+                        <DebtProvider>
                           <SidebarProvider>
                             <Sidebar collapsible="icon">
                               <SidebarHeader className="p-4 border-b md:hidden">
                                 <AppLogo />
-                                <SheetTitle className="sr-only">Main Menu</SheetTitle>
                               </SidebarHeader>
                               <SidebarContent>
                                 <MainNavigation />

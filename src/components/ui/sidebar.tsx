@@ -178,21 +178,6 @@ const Sidebar = React.forwardRef<
   ) => {
     const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
 
-    if (collapsible === "none" && !isMobile) { // Keep non-collapsible sidebar on desktop if explicitly set
-      return (
-        <div
-          className={cn(
-            "flex h-full w-(--sidebar-width) flex-col bg-sidebar text-sidebar-foreground",
-            className
-          )}
-          ref={ref}
-          {...props}
-        >
-          {children}
-        </div>
-      )
-    }
-    
     if (isMobile) {
       return (
         <Sheet open={openMobile} onOpenChange={setOpenMobile} {...props}>
@@ -214,17 +199,33 @@ const Sidebar = React.forwardRef<
       )
     }
 
-    // If not mobile, and we want to remove the sidebar for desktop, return null.
-    // Except if collapsible is "none", which is handled above.
-    if (!isMobile) {
-        return null;
-    }
-
-    // Original desktop logic is now effectively removed by the `return null` above for non-mobile views.
-    // The following code would have been for the desktop sidebar.
-    // This ensures that if for some reason isMobile is false and collapsible is not 'none', nothing is rendered.
-    return null;
-
+    // Desktop sidebar
+    return (
+      <div
+        ref={ref}
+        data-sidebar="sidebar"
+        data-side={side}
+        data-state={state}
+        data-variant={variant}
+        data-collapsible={collapsible}
+        className={cn(
+          "peer z-30 hidden h-full flex-col bg-sidebar text-sidebar-foreground transition-[width] duration-300 ease-in-out md:flex",
+          "group-data-[side=left]:border-r group-data-[side=left]:border-sidebar-border",
+          "group-data-[side=right]:border-l group-data-[side=right]:border-sidebar-border",
+          collapsible === "icon" &&
+            "group-data-[state=expanded]:w-(--sidebar-width) group-data-[state=collapsed]:w-(--sidebar-width-icon)",
+          collapsible !== "icon" && "w-(--sidebar-width)",
+          variant === "floating" &&
+            "absolute m-2 h-[calc(100%-theme(spacing.4))] rounded-xl border border-sidebar-border shadow-sm",
+          variant === "inset" && "group-data-[state=expanded]:-ml-(--sidebar-width)",
+          className
+        )}
+        {...props}
+      >
+        {children}
+        {collapsible === "icon" && <SidebarRail />}
+      </div>
+    )
   }
 )
 Sidebar.displayName = "Sidebar"
@@ -293,7 +294,9 @@ const SidebarInset = React.forwardRef<
       ref={ref}
       className={cn(
         "relative flex min-h-svh flex-1 flex-col bg-background",
-        "peer-data-[variant=inset]:min-h-[calc(100svh-(--spacing(4)))] md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-sm",
+        "peer-data-[variant=inset]:min-h-[calc(100svh-(--spacing(4)))] md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-(--sidebar-width-icon) md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-sm",
+        "md:peer-data-[variant=inset]:peer-data-[side=left]:peer-data-[state=expanded]:ml-(--sidebar-width)",
+        "md:peer-data-[variant=inset]:peer-data-[side=right]:peer-data-[state=expanded]:mr-(--sidebar-width)",
         className
       )}
       {...props}

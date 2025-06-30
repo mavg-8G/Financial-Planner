@@ -245,7 +245,7 @@ export default function DashboardPage() {
   return (
     <div className="container mx-auto space-y-8">
       <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
-        <h1 className="text-3xl font-bold text-foreground">{dashboardTitle}</h1>
+        <h1 className="text-2xl font-bold text-foreground sm:text-3xl">{dashboardTitle}</h1>
         <DateRangeFilter selectedOption={dateFilterOption} onOptionChange={setDateFilterOption} />
       </div>
 
@@ -256,7 +256,7 @@ export default function DashboardPage() {
       </div>
 
       <Tabs defaultValue="charts" className="w-full">
-        <TabsList className="grid w-full grid-cols-2 md:grid-cols-3 mb-6 sm:w-auto sm:inline-flex">
+        <TabsList className="grid w-full grid-cols-3 sm:w-auto sm:inline-flex mb-6">
           <TabsTrigger value="charts">{chartsTab}</TabsTrigger>
           <TabsTrigger value="summary">{summaryTab}</TabsTrigger>
           <TabsTrigger value="analysis">{analysisTab}</TabsTrigger>
