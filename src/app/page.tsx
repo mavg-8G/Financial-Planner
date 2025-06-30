@@ -256,11 +256,13 @@ export default function DashboardPage() {
       </div>
 
       <Tabs defaultValue="charts" className="w-full">
-        <TabsList className="grid w-full grid-cols-3 sm:w-auto sm:inline-flex mb-6">
-          <TabsTrigger value="charts">{chartsTab}</TabsTrigger>
-          <TabsTrigger value="summary">{summaryTab}</TabsTrigger>
-          <TabsTrigger value="analysis">{analysisTab}</TabsTrigger>
-        </TabsList>
+        <div className="flex justify-center">
+          <TabsList className="mb-6">
+            <TabsTrigger value="charts">{chartsTab}</TabsTrigger>
+            <TabsTrigger value="summary">{summaryTab}</TabsTrigger>
+            <TabsTrigger value="analysis">{analysisTab}</TabsTrigger>
+          </TabsList>
+        </div>
         
         <TabsContent value="charts">
           <Card className="shadow-lg">
@@ -465,3 +467,5 @@ export default function DashboardPage() {
     </div>
   );
 }
+
+    
