@@ -246,7 +246,7 @@ export function DebtForm({ mode, debtToEdit, onFormSubmitSuccess }: DebtFormProp
                 <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
                   <PopoverTrigger asChild>
                     <FormControl>
-                      <Button variant={"outline"} className={cn("w-full pl-3 text-left font-normal", !field.value && "text-muted-foreground")} disabled={!mounted}>
+                      <Button variant={"outline-solid"} className={cn("w-full pl-3 text-left font-normal", !field.value && "text-muted-foreground")} disabled={!mounted}>
                         {mounted && field.value ? (format(parse(field.value, 'yyyy-MM-dd', new Date()), "PPP", { locale: selectedLanguage === 'es' ? es : undefined })) : mounted ? (getUIText({en:"Pick a date", es:"Elige una fecha"})) : (commonTranslations.loading[selectedLanguage])}
                         <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                       </Button>

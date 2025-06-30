@@ -168,7 +168,7 @@ export default function CategoriesPage() {
     return (
       <div className="space-y-2">
         {categories.map(cat => (
-          <div key={cat} className="flex items-center justify-between p-2 border rounded-md shadow-sm bg-secondary/50">
+          <div key={cat} className="flex items-center justify-between p-2 border rounded-md shadow-xs bg-secondary/50">
             <Badge variant="secondary" className="text-base px-3 py-1">{cat}</Badge>
             <div className="flex gap-2">
               <Button variant="ghost" size="icon" onClick={() => openEditDialog(cat, type)} aria-label={`${getUIText(commonTranslations.edit)} category ${cat}`}>

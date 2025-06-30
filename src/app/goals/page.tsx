@@ -103,7 +103,7 @@ export default function GoalsPage() {
           <h2 className="text-2xl font-semibold text-foreground">{title}</h2>
         </div>
         {goalsToList.length === 0 ? (
-          <Card className="shadow-sm border-dashed">
+          <Card className="shadow-xs border-dashed">
             <CardContent className="pt-6 text-center text-muted-foreground">
               <p>{noGoalsMessage}</p>
               {title === activeGoalsTitle && <p className="text-sm mt-1">{clickToAddGoalText}</p>}

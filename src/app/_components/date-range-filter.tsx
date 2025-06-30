@@ -21,7 +21,7 @@ export function DateRangeFilter({ selectedOption, onOptionChange }: DateRangeFil
   const { selectedLanguage, getUIText } = useLanguage();
   return (
     <Select value={selectedOption} onValueChange={onOptionChange}>
-      <SelectTrigger className="w-[180px] shadow-sm">
+      <SelectTrigger className="w-[180px] shadow-xs">
         <SelectValue placeholder={getUIText({ en: "Filter by date", es: "Filtrar por fecha" })} />
       </SelectTrigger>
       <SelectContent>
