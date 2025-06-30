@@ -133,7 +133,7 @@ export function GoalListItem({ goal, onEdit }: GoalListItemProps) {
           </CardDescription>
         )}
       </CardHeader>
-      <CardContent className="flex-grow space-y-3">
+      <CardContent className="grow space-y-3">
         <div>
           <div className="flex justify-between items-baseline text-sm mb-1">
             <span className="text-muted-foreground">{getUIText({ en: "Current:", es: "Actual:" })}</span>
@@ -223,4 +223,3 @@ export function GoalListItem({ goal, onEdit }: GoalListItemProps) {
     </Card>
   );
 }
-

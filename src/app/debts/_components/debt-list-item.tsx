@@ -89,7 +89,7 @@ export function DebtListItem({ debt, onEdit }: DebtListItemProps) {
           </CardDescription>
         )}
       </CardHeader>
-      <CardContent className="flex-grow space-y-3">
+      <CardContent className="grow space-y-3">
         <div>
           <div className="flex justify-between items-baseline text-sm mb-1">
             <span className="text-muted-foreground">{getUIText({ en: "Current Balance:", es: "Saldo Actual:" })}</span>

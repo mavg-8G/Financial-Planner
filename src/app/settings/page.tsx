@@ -351,7 +351,7 @@ export default function SettingsPage() {
                 <div className="grid gap-4 md:grid-cols-2">
                   {popularCurrencies.filter(c => c.code !== 'USD').map(currency => (
                     <div key={currency.code} className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3 border rounded-lg bg-secondary/30">
-                      <Label htmlFor={`rate-${currency.code}`} className="text-sm sm:text-base font-medium flex-shrink-0">
+                      <Label htmlFor={`rate-${currency.code}`} className="text-sm sm:text-base font-medium shrink-0">
                         1 USD = <span className="font-semibold text-primary">{getSymbol('USD')}1.00</span>
                         <span className="mx-1 text-muted-foreground">{getUIText({ en: "equals", es: "equivale a" })}</span>
                       </Label>
@@ -518,5 +518,3 @@ export default function SettingsPage() {
     </div>
   );
 }
-
-    

@@ -262,7 +262,7 @@ export default function PaymentMethodsPage() {
                   </div>
                   <CardDescription>{getUIText({ en: "Current Balance", es: "Saldo Actual" })}</CardDescription>
                 </CardHeader>
-                <CardContent className="flex-grow">
+                <CardContent className="grow">
                   <p className="text-2xl font-bold text-primary">{formatCurrency(method.currentBalance)}</p>
                   <p className="text-xs text-muted-foreground">{getUIText({ en: "Initial:", es: "Inicial:" })} {formatCurrency(method.initialBalance)}</p>
                 </CardContent>
@@ -378,4 +378,3 @@ export default function PaymentMethodsPage() {
     </div>
   );
 }
-

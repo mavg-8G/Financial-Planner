@@ -207,7 +207,7 @@ export default function CategoriesPage() {
                 placeholder={incomePlaceholder}
                 value={newIncomeCategory}
                 onChange={(e) => setNewIncomeCategory(e.target.value)}
-                className="flex-grow"
+                className="grow"
               />
               <Button type="submit" size="icon" aria-label={getUIText({ en: "Add income category", es: "Añadir categoría de ingreso" })}>
                 <PlusCircle className="h-5 w-5" />
@@ -229,7 +229,7 @@ export default function CategoriesPage() {
                 placeholder={expensePlaceholder}
                 value={newExpenseCategory}
                 onChange={(e) => setNewExpenseCategory(e.target.value)}
-                className="flex-grow"
+                className="grow"
               />
               <Button type="submit" size="icon" aria-label={getUIText({ en: "Add expense category", es: "Añadir categoría de gasto" })}>
                 <PlusCircle className="h-5 w-5" />

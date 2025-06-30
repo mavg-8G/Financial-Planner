@@ -42,7 +42,7 @@ export function RecentTransactions({ transactions, title: unusedTitle, maxItems 
                 
                 return (
                   <div key={t.id} className="flex items-start gap-3 p-3 border rounded-lg shadow-sm hover:shadow-md transition-shadow duration-150 bg-card">
-                    <Icon className={`h-6 w-6 mt-0.5 flex-shrink-0 ${t.type === 'income' ? 'text-green-500' : 'text-red-500'}`} />
+                    <Icon className={`h-6 w-6 mt-0.5 shrink-0 ${t.type === 'income' ? 'text-green-500' : 'text-red-500'}`} />
                     <div className="flex-1 space-y-0.5 min-w-0">
                       <div className="flex justify-between items-baseline">
                         <p className="text-sm font-medium leading-none truncate pr-2">{t.category}</p>
