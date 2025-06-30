@@ -256,20 +256,18 @@ export default function DashboardPage() {
       </div>
 
       <Tabs defaultValue="charts" className="w-full">
-        <div className="flex justify-center">
-          <TabsList className="mb-6">
+        <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="charts">{chartsTab}</TabsTrigger>
             <TabsTrigger value="summary">{summaryTab}</TabsTrigger>
             <TabsTrigger value="analysis">{analysisTab}</TabsTrigger>
-          </TabsList>
-        </div>
+        </TabsList>
         
         <TabsContent value="charts">
           <Card className="shadow-lg">
             <CardHeader>
               <CardTitle className="text-xl">{incomeVsExpensesTitle} ({dateFilterLabel})</CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="overflow-x-auto">
               <TransactionsChart transactions={filteredTransactionsForChartAndSummary} dateFilterOption={dateFilterOption} />
             </CardContent>
           </Card>
@@ -467,5 +465,6 @@ export default function DashboardPage() {
     </div>
   );
 }
+
 
     
