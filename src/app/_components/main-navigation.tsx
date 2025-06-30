@@ -45,22 +45,20 @@ export function MainNavigation() {
         const currentLabel = mounted ? (item.label[selectedLanguage] || item.label['en']) : item.label['en'];
         return (
         <SidebarMenuItem key={item.href}>
-          <Link href={item.href} passHref legacyBehavior>
-            <SidebarMenuButton
-              asChild
-              isActive={pathname === item.href || (pathname.startsWith(item.href) && item.href !== '/')}
-              tooltip={{ children: currentLabel, className: "capitalize"}}
-              className={cn(
-                "justify-start",
-                 (pathname === item.href || (pathname.startsWith(item.href) && item.href !== '/')) && "bg-sidebar-accent text-sidebar-accent-foreground"
-              )}
-            >
-              <a>
-                <item.icon className="h-5 w-5" />
-                <span>{currentLabel}</span>
-              </a>
-            </SidebarMenuButton>
-          </Link>
+          <SidebarMenuButton
+            asChild
+            isActive={pathname === item.href || (pathname.startsWith(item.href) && item.href !== '/')}
+            tooltip={{ children: currentLabel, className: "capitalize"}}
+            className={cn(
+              "justify-start",
+                (pathname === item.href || (pathname.startsWith(item.href) && item.href !== '/')) && "bg-sidebar-accent text-sidebar-accent-foreground"
+            )}
+          >
+            <Link href={item.href}>
+              <item.icon className="h-5 w-5" />
+              <span>{currentLabel}</span>
+            </Link>
+          </SidebarMenuButton>
         </SidebarMenuItem>
         );
       })}
